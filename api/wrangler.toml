@@ -10,7 +10,7 @@ custom_domain = true
 [[d1_databases]]
 binding = "DB"
 database_name = "talaan-db"
-database_id = "REPLACE_WITH_TALAAN_D1_DATABASE_ID"
+database_id = "472fa2fb-7729-497f-9acc-54d952b25c9c"
 migrations_dir = "migrations"
 
 [vars]
