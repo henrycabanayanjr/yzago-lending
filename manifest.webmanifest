@@ -1,6 +1,6 @@
 {
   "name": "YZAGO Lending",
-  "short_name": "YZAGO Lending",
+  "short_name": "YZAGO",
   "description": "Offline-first lending and palista records for one owner",
   "start_url": "./",
   "scope": "./",
@@ -8,5 +8,12 @@
   "orientation": "portrait",
   "background_color": "#f5f3f8",
   "theme_color": "#38236f",
-  "icons": []
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
