@@ -101,3 +101,9 @@ dialog{overflow:hidden;}
 .last-payment-summary>strong{display:block;color:var(--text);margin-bottom:5px}
 .recommended-payment-date{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:7px;padding-top:8px;border-top:1px solid #e5deef;font-weight:800;color:var(--purple)}
 .recommended-payment-date .text-button{white-space:nowrap}
+
+.customer-summary-link{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:22px 20px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:19px;font-weight:850;text-align:left;cursor:pointer;min-height:76px}
+.customer-summary-link:last-child{border-bottom:0}
+.customer-summary-link:active{background:#f2edf9}
+.customer-summary-arrow{font-size:28px;color:var(--purple);line-height:1}
+.customer-summary-link:focus-visible{outline:3px solid var(--purple);outline-offset:-3px;border-radius:10px}
