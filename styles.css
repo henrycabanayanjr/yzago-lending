@@ -96,3 +96,8 @@ dialog{overflow:hidden;}
 @media(max-width:420px){.payment-history-summary{grid-template-columns:1fr}.payment-history-summary>div{display:flex;justify-content:space-between;align-items:center;gap:8px}.payment-history-summary strong{font-size:16px}}
 
 .last-payment-summary{margin:8px 0 14px;padding:10px 12px;border:1px solid #e5deef;border-radius:10px;background:#faf8fd;color:var(--muted);font-size:14px;font-weight:700}
+
+.last-payment-summary{margin:8px 0 14px;padding:12px;border:1px solid #e5deef;border-radius:10px;background:#faf8fd;color:var(--muted);font-size:14px;line-height:1.55}
+.last-payment-summary>strong{display:block;color:var(--text);margin-bottom:5px}
+.recommended-payment-date{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:7px;padding-top:8px;border-top:1px solid #e5deef;font-weight:800;color:var(--purple)}
+.recommended-payment-date .text-button{white-space:nowrap}
