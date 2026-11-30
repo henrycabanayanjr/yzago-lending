@@ -41,3 +41,16 @@
 .palista-entry-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 12px 14px;border-top:1px dashed #ded7e8}
 .palista-entry-row .record-meta{margin-bottom:5px}
 .palista-entry-row .record-amount{font-size:16px}
+
+
+/* PALISTA customer register */
+.palista-customer-group{padding:16px 18px;border-bottom:1px solid #e6e0ed}
+.palista-customer-group:last-child{border-bottom:0}
+.palista-customer-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:2px 0 12px}
+.palista-customer-heading .record-name{font-size:19px;font-weight:900}
+.palista-customer-heading .record-amount{font-size:20px}
+.palista-entry-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0 12px 14px;border-top:1px dashed #ded7e8}
+.palista-entry-row .record-main{min-width:0}
+.palista-entry-row .record-name{font-size:16px;font-weight:700}
+.palista-entry-row .record-meta{margin:3px 0 5px}
+.palista-entry-row .record-amount{font-size:17px;white-space:nowrap}
