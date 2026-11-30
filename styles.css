@@ -21,3 +21,14 @@
 .schedule-list .record-name{font-size:15px}
 .schedule-list .record-meta{font-size:13px}
 .schedule-list .record-amount{font-size:15px}
+
+
+/* Written PAUTANG disclosure and acknowledgment */
+.disclosure-card{background:#fff;border:2px solid #d9d0e8;border-radius:15px;padding:16px;margin:18px 0}
+.disclosure-card h3{font-size:21px;margin:0 0 12px;color:var(--purple)}
+.disclosure-content dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:9px 12px;margin:0}
+.disclosure-content dt{font-size:15px;color:var(--muted);font-weight:800}
+.disclosure-content dd{font-size:16px;font-weight:800;text-align:right;margin:0;overflow-wrap:anywhere}
+.disclosure-content .disclosure-total{font-size:20px;color:var(--purple)}
+.acknowledgment-check{display:flex;align-items:flex-start;gap:12px;background:#f0edf8;border:1px solid #d9d0e8;border-radius:13px;padding:15px;margin:16px 0;font-size:17px;font-weight:800;line-height:1.4}
+.acknowledgment-check input{width:25px;height:25px;flex:0 0 25px;margin:0;accent-color:var(--purple2)}
