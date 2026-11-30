@@ -39,7 +39,7 @@ async function recordPaymentAtomic(sourceId,type,amountCents,date,note){
    if(processed||!source||!payments)return;processed=true;
    const balance=type==="loan"?loanBalance(source,payments):palistaBalance(source,payments);
    if(!Number.isSafeInteger(amountCents)||amountCents<=0||amountCents>balance){failure=new Error("Payment exceeds the remaining balance. Refresh and try again.");tx.abort();return;}
-   if(!date||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){failure=new Error("Enter a valid payment date.");tx.abort();return;}
+   if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date)){failure=new Error("Enter a valid payment date.");tx.abort();return;}
    const payment={id:uid(),sourceId,sourceType:type,customerId:source.customerId,amountCents,date,note,createdAt:new Date().toISOString()};
    tx.objectStore("payments").add(payment);
    const remaining=balance-amountCents;
