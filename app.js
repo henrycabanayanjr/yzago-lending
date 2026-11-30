@@ -82,17 +82,22 @@ async function addPalista(){
 async function paymentDialog(sourceId,type){
  const store=type==="loan"?"loans":"palistaEntries",rec=(await getAll(store)).find(x=>x.id===sourceId);if(!rec)return;
  const p=await getAll("payments"),balance=type==="loan"?loanBalance(rec,p):palistaBalance(rec,p);if(balance<=0){toast("This account is already fully paid.");return;}
- const expectedThrough=date=>type==="loan"?loanScheduleStatus(rec,p,date).rows.filter(x=>x.date<=date).reduce((sum,x)=>sum+x.outstandingCents,0):balance;
+ const expectedThrough=date=>{
+  if(type!=="loan")return balance;
+  const schedule=buildLoanSchedule(rec),received=p.filter(x=>x.sourceType==="loan"&&x.sourceId===rec.id&&x.amountCents>0&&x.date<=date).reduce((sum,x)=>sum+x.amountCents,0);
+  let remaining=received;
+  return Math.min(balance,schedule.filter(x=>x.date<=date).reduce((sum,item)=>{const applied=Math.min(item.amountCents,remaining);remaining-=applied;return sum+item.amountCents-applied;},0));
+ };
  const isDaily=type==="loan"&&(rec.collectionFrequency||"one-time")==="daily";
- const initialExpected=Math.min(balance,expectedThrough(today()));
- const amountLabel=isDaily?"Expected collection through today (₱)":"Expected amount due (₱)";
- const hint=isDaily?"Includes unpaid daily collections from previous days plus today's collection.":"Pre-filled from unpaid scheduled collections due on or before the selected date.";
- const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div>"+field(amountLabel,"payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'>"+hint+"</div>"+field("Note (optional)","paynote")+"<div class='notice'>Uncollected daily installments carry forward. This amount is the accumulated unpaid scheduled amount through the selected payment date, not just one day's installment. Payments are allocated to the oldest unpaid installment first. You may edit the amount if the borrower pays partially.</div>";
+ const initialExpected=expectedThrough(today());
+ const amountLabel=isDaily?"Expected to receive today (including carry-forward) (₱)":"Expected to receive by selected date (₱)";
+ const hint=isDaily?"Today's collection plus every unpaid daily collection carried forward from earlier days.":"All unpaid scheduled collections due on or before the selected date.";
+ const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div>"+field(amountLabel,"payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'>"+hint+"</div>"+field("Note (optional)","paynote")+"<div class='notice'>For daily collection, the expected amount includes today's installment PLUS all unpaid installments carried forward from previous days. Example: ₱200 daily with three unpaid collection days = ₱600 expected to receive today. Any payment already recorded on or before the selected date is deducted. You may edit the amount for a partial payment.</div>";
  dialog("Record payment",html,'<button type="button" class="button secondary" onclick="closeDialog()">Cancel</button><button type="button" class="button primary" id="save-payment">Save payment</button>');
  const amountInput=$("payamount"),dateInput=$("paydate");let amountEdited=false;
  amountInput.addEventListener("input",()=>{amountEdited=true;});
- dateInput.addEventListener("change",()=>{if(amountEdited)return;const due=Math.min(balance,expectedThrough(dateInput.value));amountInput.value=due>0?(due/100).toFixed(2):"";$("payment-due-hint").textContent=due>0?"Accumulated unpaid scheduled collections through "+dateLabel(dateInput.value)+".":"No scheduled collection is due through this date; enter an amount only if an early payment is being made.";});
- if(initialExpected===0)$("payment-due-hint").textContent="No scheduled collection is due today. Enter an amount only if an early payment is being made.";
+ dateInput.addEventListener("change",()=>{if(amountEdited)return;const due=expectedThrough(dateInput.value);amountInput.value=due>0?(due/100).toFixed(2):"";$("payment-due-hint").textContent=due>0?"Expected to receive by "+dateLabel(dateInput.value)+", including unpaid carry-forward: "+peso(due)+".":"No scheduled collection is due through this date; enter an amount only for an early payment.";});
+ if(initialExpected===0)$("payment-due-hint").textContent="No scheduled collection is due today. Enter an amount only for an early payment.";
  $("save-payment").onclick=async()=>{const btn=$("save-payment");btn.disabled=true;try{const amount=cents($("payamount").value),date=$("paydate").value,note=$("paynote").value.trim();if(amount<=0)throw new Error("Enter a payment greater than zero.");if(amount>balance)throw new Error("Payment cannot exceed the remaining balance.");if(!date)throw new Error("Choose the actual payment date.");await recordPaymentAtomic(sourceId,type,amount,date,note);closeDialog();await render();toast("Payment saved.");}catch(e){toast(e.message||"Payment could not be saved.");btn.disabled=false;}};
 }
 async function reversePaymentAtomic(paymentId,reason){
