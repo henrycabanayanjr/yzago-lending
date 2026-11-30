@@ -1,0 +1,17 @@
+name = "talaan-api"
+main = "worker.js"
+compatibility_date = "2026-11-30"
+workers_dev = true
+
+[[routes]]
+pattern = "talaan-api.yzago.com"
+custom_domain = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "talaan-db"
+database_id = "REPLACE_WITH_TALAAN_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+CORS_ORIGINS = "https://henrycabanayanjr.github.io"
