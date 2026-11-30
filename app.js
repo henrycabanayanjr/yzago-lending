@@ -120,6 +120,9 @@ async function paymentDialog(sourceId,type){
  const store=type==="loan"?"loans":"palistaEntries",rec=(await getAll(store)).find(x=>x.id===sourceId);if(!rec)return;
  const [payments,customers]=await Promise.all([getAll("payments"),getAll("customers")]),customer=customers.find(x=>x.id===rec.customerId),balance=type==="loan"?loanBalance(rec,payments):palistaBalance(rec,payments);
  if(balance<=0){toast("This account is already fully paid.");return;}
+ const validPayments=type==="loan"?effectiveLoanPayments(rec,payments,today()):payments.filter(x=>x.sourceType==="palista"&&x.sourceId===sourceId&&!x.reversedAt&&!x.reversalOf&&Number(x.amountCents)>0&&x.date&&x.date<=today()&&(!x.createdAt||x.date<=localDateFromTimestamp(x.createdAt)));
+ const lastPayment=validPayments.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||"").localeCompare(a.createdAt||""))[0];
+ const lastPaymentSummary=lastPayment?"Last payment received: "+dateLabel(lastPayment.date)+" · "+peso(lastPayment.amountCents):"No previous payment recorded for this account.";
  const scheduleStatus=loanScheduleStatus(rec,payments,today());
  const allocationFor=amount=>{
   if(type!=="loan")return [];
@@ -134,7 +137,7 @@ async function paymentDialog(sourceId,type){
   return Math.min(balance,scheduleStatus.rows.filter(x=>x.date<=cutoff).reduce((sum,x)=>sum+x.outstandingCents,0));
  };
  const initialExpected=expectedThrough(today());
- const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'></div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'></div>":"")+field("Note (optional)","paynote")+"<div class='notice'>Partial and advance payments are allowed. The preview shows exactly which unpaid collection dates this payment will cover, oldest first. A preview does not change the account until you confirm and save.</div>";
+ const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div><div class='last-payment-summary'>"+esc(lastPaymentSummary)+"</div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'></div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'></div>":"")+field("Note (optional)","paynote")+"<div class='notice'>Partial and advance payments are allowed. The preview shows exactly which unpaid collection dates this payment will cover, oldest first. A preview does not change the account until you confirm and save.</div>";
  dialog(type==="loan"?"Record PAUTANG payment":"Record PALISTA payment",html,'<button type="button" class="button secondary" onclick="closeDialog()">Cancel</button><button type="button" class="button primary" id="save-payment">Review payment</button>');
  const amountInput=$("payamount"),dateInput=$("paydate");
  const updatePreview=()=>{
