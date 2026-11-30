@@ -6,7 +6,7 @@
 /* Owner access gate and security controls */
 #owner-gate{position:fixed;inset:0;z-index:10000;background:#241744;display:grid;place-items:center;padding:20px}
 #owner-gate[hidden]{display:none}.gate-card{width:min(100%,460px);background:#fff;border-radius:24px;padding:28px;box-shadow:0 24px 80px #0005}
-.gate-brand{font-size:24px;font-weight:900;color:#38236f}.gate-brand span{font-weight:600}
+.gate-brand{font-size:24px;font-weight:900;color:#38236f;text-align:center;margin:4px 0 24px}.gate-brand span{font-weight:600}
 .gate-card h1{font-size:30px;margin:24px 0 10px}.gate-card p{font-size:17px;line-height:1.45;color:#625d6d}
 .gate-card label{display:block;font-size:18px;font-weight:900;margin:14px 0 7px}.gate-card input{width:100%;padding:17px;border:2px solid #cfc7da;border-radius:12px;font-size:26px;letter-spacing:7px}
 .gate-submit{width:100%;margin-top:18px;min-height:58px}.gate-card .gate-error{color:#b93838;font-weight:800;min-height:22px}.gate-card .gate-foot{font-size:14px;margin-top:22px}
