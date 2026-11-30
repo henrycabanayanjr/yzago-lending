@@ -1,4 +1,49 @@
-/* YZAGO Lending: single-owner offline-first PWA foundation.
+
+const TALAAN_API="https://talaan-api.yzago.com";
+const LICENSE_STORAGE_KEY="talaan-license-v1";
+const LICENSE_PUBLIC_KEY_STORAGE="talaan-license-public-key-v1";
+const LICENSE_DEVICE_KEY="talaan-device-id-v1";
+function localDeviceId(){let id=localStorage.getItem(LICENSE_DEVICE_KEY);if(!id){id=crypto.randomUUID();localStorage.setItem(LICENSE_DEVICE_KEY,id);}return id;}
+function decodeBase64Url(value){const b=value.replace(/-/g,"+").replace(/_/g,"/");const raw=atob(b+"=".repeat((4-b.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+async function verifyTalaanLicense(token,publicJwk,deviceId){
+ if(!token?.payload||!token?.signature||!publicJwk||token.payload.product!=="TALAAN"||token.payload.permanent!==true||token.payload.deviceId!==deviceId)return false;
+ try{const key=await crypto.subtle.importKey("jwk",publicJwk,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);const data=new TextEncoder().encode(JSON.stringify(token.payload));return await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,decodeBase64Url(token.signature),data);}catch(e){console.warn("TALAAN license verification failed",e);return false;}
+}
+function licenseMessage(message,error=false){const el=$("licenseMessage");if(el){el.textContent=message||"";el.classList.toggle("error",!!error);}}
+function showLicenseGate(message=""){
+ $("licenseGate").hidden=false;licenseMessage(message,!!message);document.body.classList.add("license-locked");
+}
+function applyStoreIdentity(payload){
+ const store=String(payload?.storeName||"TALAAN").trim()||"TALAAN";
+ const brand=$("storeBrand");if(brand)brand.innerHTML=esc(store)+' <span>SARI-SARI STORE</span>';
+}
+async function validateStoredTalaanLicense(){
+ const device=localStorage.getItem(LICENSE_DEVICE_KEY),token=JSON.parse(localStorage.getItem(LICENSE_STORAGE_KEY)||"null"),pub=JSON.parse(localStorage.getItem(LICENSE_PUBLIC_KEY_STORAGE)||"null");
+ if(!device||!token||!pub||!await verifyTalaanLicense(token,pub,device))return false;
+ applyStoreIdentity(token.payload);
+ if(navigator.onLine){
+  try{const r=await fetch(TALAAN_API+"/api/v1/license/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({licenseId:token.payload.licenseId,deviceId:device})});if(r.ok){const d=await r.json();if(d.valid===false){localStorage.removeItem(LICENSE_STORAGE_KEY);return false;}}}catch(e){/* A verified permanent license remains usable offline. */}
+ }
+ return true;
+}
+async function activateTalaanDevice(event){
+ event.preventDefault();const btn=$("licenseSubmit");btn.disabled=true;btn.textContent="Activating…";licenseMessage("");
+ try{
+  if(!navigator.onLine)throw new Error("Connect to the internet to activate TALAAN for the first time.");
+  const body={ownerName:$("licenseOwner").value.trim(),storeName:$("licenseStore").value.trim(),mobile:$("licenseMobile").value.trim(),voucherCode:$("licenseVoucher").value.trim().toUpperCase(),deviceId:localDeviceId()};
+  const keyResponse=await fetch(TALAAN_API+"/api/v1/license/public-key",{cache:"no-store"});if(!keyResponse.ok)throw new Error("TALAAN licensing service is not ready yet. Please try again later.");
+  const keyData=await keyResponse.json();if(!keyData.success||!keyData.publicKey)throw new Error(keyData.message||"Unable to retrieve the license verification key.");
+  const response=await fetch(TALAAN_API+"/api/v1/license/activate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.success)throw new Error(data.message||"Activation failed. Check your voucher and try again.");
+  if(!await verifyTalaanLicense(data.license,keyData.publicKey,body.deviceId))throw new Error("The activation response could not be verified. Please contact TALAAN support.");
+  localStorage.setItem(LICENSE_STORAGE_KEY,JSON.stringify(data.license));localStorage.setItem(LICENSE_PUBLIC_KEY_STORAGE,JSON.stringify(keyData.publicKey));
+  localStorage.setItem("talaan-owner-profile-v1",JSON.stringify({ownerName:body.ownerName,storeName:body.storeName,mobile:body.mobile}));
+  licenseMessage("Activation successful. Opening your store records…");applyStoreIdentity(data.license.payload);
+  setTimeout(()=>location.reload(),500);
+ }catch(e){licenseMessage(e.message||"Activation failed.",true);}
+ finally{btn.disabled=false;btn.textContent="Activate this device";}
+}
+/* TALAAN: single-owner offline-first sari-sari store PWA foundation.
    All amounts are integer centavos. No remote API or customer login. */
 const DB_NAME="yzago-lending-local", DB_VERSION=1;
 let db;
@@ -318,5 +363,5 @@ async function archives(){
  dialog("Completed & archived records",rows.length?rows.join(""):"<div class='empty-note'>No completed or archived records yet.</div>",'<button class="button secondary wide" type="button" onclick="closeDialog()">Close</button>');
  document.querySelectorAll("[data-archive-action]").forEach(btn=>btn.onclick=async()=>{const restore=btn.dataset.restore==="true";if(!confirm((restore?"Restore":"Archive")+" this record? Its financial history will be retained."))return;try{await archiveRecord(btn.dataset.archiveAction,btn.dataset.archiveId,restore);await archives();await render();toast(restore?"Record restored.":"Record archived.");}catch(e){toast(e.message||"Unable to update record.");}});
 }
-async function init(){db=await openDB();$("add-customer-btn").onclick=addCustomer;$("new-pautang-btn").onclick=addLoan;$("new-palista-btn").onclick=addPalista;$("export-btn").onclick=exportBackup;$("backup-btn").onclick=()=>nav("reports");$("json-backup-btn").onclick=exportDataBackup;updateBackupStatus();$("import-btn").onclick=()=>$("restore-file").click();$("restore-file").onchange=async e=>{try{if(e.target.files[0])await importBackup(e.target.files[0]);}catch(err){alert("Restore failed: "+err.message);}e.target.value="";};$("archive-btn").onclick=archives;$("settings-btn").onclick=settings;$("customer-search").oninput=render;$("pautang-search").oninput=render;$("palista-search").oninput=render;const setFont=()=>{const v=localStorage.getItem("yzago-font")||"large";const sizes={small:"16px",medium:"18px",large:"20px",extra:"22px"};const selected=sizes[v]?v:"large";document.documentElement.dataset.fontSize=selected;document.documentElement.style.fontSize=sizes[selected];};setFont();const conn=()=>{$("connection-label").textContent=navigator.onLine?"Online · saving locally":"Offline · saving locally";};window.addEventListener("online",conn);window.addEventListener("offline",conn);conn();if("serviceWorker"in navigator)try{await navigator.serviceWorker.register("./sw.js");}catch(e){console.warn(e);}await render();}
+async function init(){const licensed=await validateStoredTalaanLicense();if(!licensed){showLicenseGate(navigator.onLine?"Enter your store details and one-time voucher to activate.":"Connect to the internet for first-time activation.");$("licenseForm").addEventListener("submit",activateTalaanDevice);return;}db=await openDB();$("add-customer-btn").onclick=addCustomer;$("new-pautang-btn").onclick=addLoan;$("new-palista-btn").onclick=addPalista;$("export-btn").onclick=exportBackup;$("backup-btn").onclick=()=>nav("reports");$("json-backup-btn").onclick=exportDataBackup;updateBackupStatus();$("import-btn").onclick=()=>$("restore-file").click();$("restore-file").onchange=async e=>{try{if(e.target.files[0])await importBackup(e.target.files[0]);}catch(err){alert("Restore failed: "+err.message);}e.target.value="";};$("archive-btn").onclick=archives;$("settings-btn").onclick=settings;$("customer-search").oninput=render;$("pautang-search").oninput=render;$("palista-search").oninput=render;const setFont=()=>{const v=localStorage.getItem("yzago-font")||"large";const sizes={small:"16px",medium:"18px",large:"20px",extra:"22px"};const selected=sizes[v]?v:"large";document.documentElement.dataset.fontSize=selected;document.documentElement.style.fontSize=sizes[selected];};setFont();const conn=()=>{$("connection-label").textContent=navigator.onLine?"Online · saving locally":"Offline · saving locally";};window.addEventListener("online",conn);window.addEventListener("offline",conn);conn();if("serviceWorker"in navigator)try{await navigator.serviceWorker.register("./sw.js");}catch(e){console.warn(e);}await render();}
 window.addEventListener("DOMContentLoaded",()=>init().catch(e=>{console.error(e);alert("Unable to open local database. Reload the app.");}));
