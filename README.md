@@ -19,6 +19,9 @@ Single-owner, Android-first, offline-first lending records PWA.
 - Payment recording validates the current balance and writes the payment, account completion state, and audit entry in one IndexedDB transaction.
 - Payment history is visible in the customer ledger. Full payment reversals require a reason and owner confirmation, restore the outstanding balance, and create an audit entry.
 - Completed and archived records can be archived or restored without deleting their financial history.
+- PAUTANG loans support 7, 15, 30, 60, or 90-day terms with daily, weekly, biweekly, monthly, or one-time repayment schedules.
+- Installment amounts are calculated from the agreed total in integer centavos; the final installment absorbs rounding differences.
+- Dashboard due-today and overdue PAUTANG figures are based on unpaid scheduled installments. Recorded payments are applied to the oldest installments first.
 - Completed loan and PALISTA records retain completion timestamps for the existing completed-record view.
 - Installable PWA manifest with YZAGO icon and versioned offline app-shell cache.
 
@@ -32,7 +35,7 @@ Single-owner, Android-first, offline-first lending records PWA.
 ## Still to complete and verify before production financial use
 1. Partial payment corrections and protected permanent deletion for erroneous/duplicate records.
 3. PALISTA customer-level settlement policy (oldest-first or owner-selected entry) and clear handling of multiple expected payment dates.
-4. PAUTANG installment schedule, daily/weekly collection breakdown, and transparent principal/charges/interest disclosures.
+4. PAUTANG schedule preview/detail view and owner-facing edit/cancel workflow for incorrect schedules.
 5. Philippine legal and regulatory review of lending terms, disclosures, privacy handling, and record retention.
 6. Automated tests for money arithmetic, dates, payment allocation, backup integrity, and data migration.
 7. Real Android testing: offline cold start, app update/cache refresh, storage persistence, SMS compatibility, font scaling, and restore on a replacement device.
