@@ -119,8 +119,18 @@ async function paymentDialog(sourceId,type){
  const store=type==="loan"?"loans":"palistaEntries",rec=(await getAll(store)).find(x=>x.id===sourceId);if(!rec)return;
  const [p,customers]=await Promise.all([getAll("payments"),getAll("customers")]),customer=customers.find(x=>x.id===rec.customerId),balance=type==="loan"?loanBalance(rec,p):palistaBalance(rec,p);
  if(balance<=0){toast("This account is already fully paid.");return;}
- const collectionCutoff=date=>date>today()?date:today();const allocationFor=(amount,date)=>{if(type!=="loan")return [];const cutoff=collectionCutoff(date),schedule=buildLoanSchedule(rec),received=effectiveLoanPayments(rec,p,date).reduce((sum,x)=>sum+x.amountCents,0);let already=received,remaining=amount;const allocations=[];for(const item of schedule){if(item.date>cutoff)break;const paid=Math.min(item.amountCents,already);already-=paid;const outstanding=item.amountCents-paid;if(outstanding<=0)continue;const applied=Math.min(outstanding,remaining);if(applied>0){allocations.push({date:item.date,index:item.index,amountCents:applied});remaining-=applied;}if(remaining<=0)break;}return allocations;};
- const expectedThrough=date=>{if(type!=="loan")return balance;const cutoff=collectionCutoff(date),schedule=buildLoanSchedule(rec),received=effectiveLoanPayments(rec,p,date).reduce((sum,x)=>sum+x.amountCents,0);let remaining=received;return Math.min(balance,schedule.filter(x=>x.date<=cutoff).reduce((sum,item)=>{const applied=Math.min(item.amountCents,remaining);remaining-=applied;return sum+item.amountCents-applied;},0));};
+ const collectionCutoff=date=>date>today()?date:today();
+ const scheduleStatus=date=>loanScheduleStatus(rec,p,collectionCutoff(date));
+ const allocationFor=(amount,date)=>{
+  if(type!=="loan")return [];
+  let remaining=amount;
+  return scheduleStatus(date).rows.filter(item=>item.outstandingCents>0).map(item=>{
+   const applied=Math.min(item.outstandingCents,remaining);
+   remaining-=applied;
+   return applied>0?{date:item.date,index:item.index,amountCents:applied}:null;
+  }).filter(Boolean);
+ };
+ const expectedThrough=date=>type==="loan"?Math.min(balance,scheduleStatus(date).dueCents):balance;
  const initialExpected=expectedThrough(today()),html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'>"+(initialExpected>0?"Scheduled amount due through today: "+peso(initialExpected):"No collection is due today. Advance payment is allowed.")+"</div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'><strong>Payment allocation preview · oldest unpaid first</strong><div class='record-meta'>Enter an amount to preview the installments it will cover.</div></div>":"")+field("Note (optional)","paynote")+"<div class='notice'>Partial and advance payments are allowed. Advance payments are applied to the oldest unpaid installments first. The amount automatically includes all unpaid installments through the later of today or the selected date. Changing the date refreshes the amount; you may edit it afterward for a partial or advance payment.</div>";
  dialog(type==="loan"?"Record PAUTANG payment":"Record PALISTA payment",html,'<button type="button" class="button secondary" onclick="closeDialog()">Cancel</button><button type="button" class="button primary" id="save-payment">Review payment</button>');
  const amountInput=$("payamount"),dateInput=$("paydate");let amountEdited=false;
