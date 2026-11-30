@@ -118,35 +118,65 @@ async function palistaCustomerPaymentDialog(customerId){
 }
 async function paymentDialog(sourceId,type){
  const store=type==="loan"?"loans":"palistaEntries",rec=(await getAll(store)).find(x=>x.id===sourceId);if(!rec)return;
- const [p,customers]=await Promise.all([getAll("payments"),getAll("customers")]),customer=customers.find(x=>x.id===rec.customerId),balance=type==="loan"?loanBalance(rec,p):palistaBalance(rec,p);
+ const [payments,customers]=await Promise.all([getAll("payments"),getAll("customers")]),customer=customers.find(x=>x.id===rec.customerId),balance=type==="loan"?loanBalance(rec,payments):palistaBalance(rec,payments);
  if(balance<=0){toast("This account is already fully paid.");return;}
- const collectionCutoff=date=>date>today()?date:today();
- const scheduleStatus=()=>loanScheduleStatus(rec,p,today());
- const allocationFor=(amount,date)=>{
+ const scheduleStatus=loanScheduleStatus(rec,payments,today());
+ const allocationFor=amount=>{
   if(type!=="loan")return [];
-  let remaining=amount;
-  return scheduleStatus().rows.filter(item=>item.outstandingCents>0).map(item=>{
-   const applied=Math.min(item.outstandingCents,remaining);
-   remaining-=applied;
-   return applied>0?{date:item.date,index:item.index,amountCents:applied}:null;
-  }).filter(Boolean);
+  let left=amount;
+  const rows=[];
+  for(const item of scheduleStatus.rows){if(left<=0)break;if(item.outstandingCents<=0)continue;const applied=Math.min(left,item.outstandingCents);rows.push({...item,appliedCents:applied,afterCents:item.outstandingCents-applied});left-=applied;}
+  return rows;
  };
- const expectedThrough=date=>type==="loan"?Math.min(balance,scheduleStatus().rows.filter(item=>item.date<=collectionCutoff(date)).reduce((sum,item)=>sum+item.outstandingCents,0)):balance;
- const initialExpected=expectedThrough(today()),html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'>"+(initialExpected>0?"Scheduled amount due through today: "+peso(initialExpected):"No collection is due today. Advance payment is allowed.")+"</div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'><strong>Payment allocation preview · oldest unpaid first</strong><div class='record-meta'>Enter an amount to preview the installments it will cover.</div></div>":"")+field("Note (optional)","paynote")+"<div class='notice'>Partial and advance payments are allowed. Advance payments are applied to the oldest unpaid installments first. The amount automatically includes all unpaid installments through the later of today or the selected date. Changing the date refreshes the amount; you may edit it afterward for a partial or advance payment.</div>";
+ const expectedThrough=date=>{
+  if(type!=="loan")return balance;
+  const cutoff=date>today()?date:today();
+  return Math.min(balance,scheduleStatus.rows.filter(x=>x.date<=cutoff).reduce((sum,x)=>sum+x.outstandingCents,0));
+ };
+ const initialExpected=expectedThrough(today());
+ const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'></div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'></div>":"")+field("Note (optional)","paynote")+"<div class='notice'>Partial and advance payments are allowed. The preview shows exactly which unpaid collection dates this payment will cover, oldest first. A preview does not change the account until you confirm and save.</div>";
  dialog(type==="loan"?"Record PAUTANG payment":"Record PALISTA payment",html,'<button type="button" class="button secondary" onclick="closeDialog()">Cancel</button><button type="button" class="button primary" id="save-payment">Review payment</button>');
- const amountInput=$("payamount"),dateInput=$("paydate");let amountEdited=false;
- const updatePreview=()=>{const date=dateInput.value,amount=cents(amountInput.value),due=expectedThrough(date);$("payment-due-hint").textContent=due>0?"Scheduled amount due through "+dateLabel(date)+": "+peso(due)+". Advance payment is also allowed.":"No scheduled collection is due through "+dateLabel(date)+". You can still record an advance payment.";if(type!=="loan")return;const rows=amount>0&&amount<=balance?allocationFor(amount,date):[];$("payment-allocation").innerHTML="<strong>Payment allocation preview · oldest unpaid first</strong>"+(rows.length?rows.map(x=>"<div class='allocation-preview-row'><span>"+dateLabel(x.date)+" · Collection "+x.index+"</span><strong>"+peso(x.amountCents)+"</strong></div>").join(""):"<div class='record-meta'>Enter an amount within the remaining balance to see its allocation.</div>")+(amount>balance?"<div class='record-status overdue'>Amount exceeds remaining balance.</div>":"");};
- amountInput.addEventListener("input",()=>{amountEdited=true;updatePreview();});dateInput.addEventListener("change",()=>{const due=expectedThrough(dateInput.value);amountInput.value=due>0?(due/100).toFixed(2):"";amountEdited=false;updatePreview();});updatePreview();
- $("save-payment").onclick=async()=>{const btn=$("save-payment");btn.disabled=true;try{const amount=cents(amountInput.value),date=dateInput.value,note=$("paynote").value.trim();if(amount<=0)throw new Error("Enter a payment greater than zero.");if(amount>balance)throw new Error("Payment cannot exceed the remaining balance.");if(!date)throw new Error("Choose the actual payment date.");const allocations=type==="loan"?allocationFor(amount,date):[],allocText=allocations.map(x=>dateLabel(x.date)+": "+peso(x.amountCents)).join("\n"),after=balance-amount;if(!confirm("Confirm payment received from "+(customer?.name||"customer")+"?\n\nAmount: "+peso(amount)+"\nPayment date: "+dateLabel(date)+"\nRemaining balance after payment: "+peso(after)+(allocText?"\n\nInstallment allocation:\n"+allocText:""))){btn.disabled=false;return;}const saved=await recordPaymentAtomic(sourceId,type,amount,date,note);closeDialog();await render();await showPaymentReceipt(saved,rec,customer,balance,after);toast("Payment saved. Receipt is ready.");}catch(e){toast(e.message||"Payment could not be saved.");btn.disabled=false;}};
+ const amountInput=$("payamount"),dateInput=$("paydate");
+ const updatePreview=()=>{
+  const date=dateInput.value,amount=cents(amountInput.value),due=expectedThrough(date);
+  $("payment-due-hint").textContent=due>0?"Unpaid collections carried forward through "+dateLabel(date>today()?date:today())+": "+peso(due)+".":"No unpaid collection is due through "+dateLabel(date>today()?date:today())+". You can still record an advance payment.";
+  if(type!=="loan")return;
+  const rows=amount>0&&amount<=balance?allocationFor(amount):[];
+  const totalCovered=rows.filter(x=>x.afterCents===0).length,partial=rows.filter(x=>x.afterCents>0).length;
+  $("payment-allocation").innerHTML="<strong>Payment coverage preview · oldest unpaid first</strong>"+(amount<=0?"<div class='record-meta'>Enter the payment amount to see the collection dates it will cover.</div>":amount>balance?"<div class='record-status overdue'>Amount exceeds remaining balance.</div>":rows.length?rows.map(x=>"<div class='allocation-preview-row'><div><b>"+dateLabel(x.date)+"</b><div class='record-meta'>Collection "+x.index+" of "+x.total+" · "+(x.afterCents===0?"Fully covered":"Partial · "+peso(x.afterCents)+" still unpaid")+"</div></div><div class='allocation-amount'><strong>"+peso(x.appliedCents)+"</strong><span class='coverage-tag "+(x.afterCents===0?"covered":"partial")+"'>"+(x.afterCents===0?"COVERED":"PARTIAL")+"</span></div></div>").join("")+"<div class='allocation-total'><span>"+totalCovered+" date(s) fully covered"+(partial?", "+partial+" partial":"")+"</span><strong>"+peso(rows.reduce((sum,x)=>sum+x.appliedCents,0))+"</strong></div>"+(amount>rows.reduce((sum,x)=>sum+x.appliedCents,0)?"<div class='record-meta'>Any remaining amount will be applied to the next unpaid collection.</div>":""):"<div class='record-meta'>No unpaid collection dates remain.</div>");
+ };
+ amountInput.addEventListener("input",updatePreview);
+ dateInput.addEventListener("change",()=>{const due=expectedThrough(dateInput.value);amountInput.value=due>0?(due/100).toFixed(2):"";updatePreview();});
+ updatePreview();
+ $("save-payment").onclick=async()=>{
+  const btn=$("save-payment");btn.disabled=true;
+  try{
+   const amount=cents(amountInput.value),date=dateInput.value,note=$("paynote").value.trim();
+   if(amount<=0)throw new Error("Enter a payment greater than zero.");
+   if(amount>balance)throw new Error("Payment cannot exceed the remaining balance.");
+   if(!date||date>today())throw new Error("Enter the actual date the payment was received. Future dates cannot be recorded as received.");
+   const allocations=type==="loan"?allocationFor(amount):[],allocText=allocations.map(x=>dateLabel(x.date)+" — Collection "+x.index+": "+peso(x.appliedCents)+(x.afterCents>0?" (still unpaid "+peso(x.afterCents)+")":" (covered)")).join("\n"),after=balance-amount;
+   const duplicate=payments.some(x=>x.sourceType===type&&x.sourceId===sourceId&&x.date===date&&x.amountCents===amount&&!x.reversedAt&&!x.reversalOf);
+   if(duplicate&&!confirm("A payment with the same amount and date is already recorded for this account. Are you sure this is a separate payment?")){btn.disabled=false;return;}
+   const review="PAYMENT REVIEW\n\nBorrower: "+(customer?.name||"Customer")+"\nPayment: "+peso(amount)+"\nDate received: "+dateLabel(date)+"\nPrevious balance: "+peso(balance)+"\nNew balance: "+peso(after)+(allocText?"\n\nCollection dates covered:\n"+allocText:"")+"\n\nSave this payment?";
+   if(!confirm(review)){btn.disabled=false;return;}
+   const saved=await recordPaymentAtomic(sourceId,type,amount,date,note);
+   closeDialog();await render();await showPaymentReceipt(saved,rec,customer,balance,after,allocations);toast("Payment saved. Receipt is ready.");
+  }catch(e){toast(e.message||"Payment could not be saved.");btn.disabled=false;}
+ };
 }
-async function showPaymentReceipt(payment,account,customer,previousBalance,newBalance){
+
+async function showPaymentReceipt(payment,account,customer,previousBalance,newBalance,allocations=[]){
  const name=customer?.name||"Customer",type=payment.sourceType==="loan"?"PAUTANG":"PALISTA",date=dateLabel(payment.date),amount=peso(payment.amountCents),ref=payment.id.slice(-8).toUpperCase();
- const receipt="<div class='receipt-print' id='receipt-print'><h2>MANANG SALLY · SARI-SARI STORE</h2><h3>PAYMENT RECEIPT</h3><p><b>Receipt reference:</b> "+ref+"</p><p><b>Borrower:</b> "+esc(name)+"</p><p><b>Payment type:</b> "+type+"</p><p><b>Payment date:</b> "+date+"</p><p><b>Amount received:</b> "+amount+"</p><p><b>Previous balance:</b> "+peso(previousBalance)+"</p><p><b>New remaining balance:</b> "+peso(newBalance)+"</p><p><b>Note:</b> "+esc(payment.note||"—")+"</p><p class='receipt-thanks'>Thank you for your payment.</p></div>";
+ const coverage=allocations.length?"<h4>Collection dates covered</h4>"+allocations.map(x=>"<p>"+dateLabel(x.date)+" · Collection "+x.index+" — "+peso(x.appliedCents)+(x.afterCents>0?" · Partial, remaining "+peso(x.afterCents):" · Covered")+"</p>").join(""):"";
+ const receipt="<div class='receipt-print' id='receipt-print'><h2>MANANG SALLY · SARI-SARI STORE</h2><h3>PAYMENT RECEIPT</h3><p><b>Receipt reference:</b> "+ref+"</p><p><b>Borrower:</b> "+esc(name)+"</p><p><b>Payment type:</b> "+type+"</p><p><b>Payment date:</b> "+date+"</p><p><b>Amount received:</b> "+amount+"</p>"+coverage+"<p><b>Previous balance:</b> "+peso(previousBalance)+"</p><p><b>New remaining balance:</b> "+peso(newBalance)+"</p><p><b>Note:</b> "+esc(payment.note||"—")+"</p><p class='receipt-thanks'>Thank you for your payment.</p></div>";
+ const shareText="MANANG SALLY · SARI-SARI STORE\nPAYMENT RECEIPT\nReference: "+ref+"\nBorrower: "+name+"\nType: "+type+"\nDate: "+date+"\nAmount received: "+amount+"\n"+(allocations.length?"Collection dates covered:\n"+allocations.map(x=>dateLabel(x.date)+" — "+peso(x.appliedCents)+(x.afterCents>0?" partial, remaining "+peso(x.afterCents):" covered")).join("\n")+"\n":"")+"Previous balance: "+peso(previousBalance)+"\nRemaining balance: "+peso(newBalance);
  dialog("Payment receipt",receipt,'<button type="button" class="button secondary" id="receipt-close">Close</button><button type="button" class="outline-button" id="receipt-share">Share</button><button type="button" class="button primary" id="receipt-print-btn">Print receipt</button>');
  $("receipt-close").onclick=()=>closeDialog();
- $("receipt-share").onclick=async()=>{const text="MANANG SALLY · SARI-SARI STORE\nPAYMENT RECEIPT\nReference: "+ref+"\nBorrower: "+name+"\nType: "+type+"\nDate: "+date+"\nAmount received: "+amount+"\nPrevious balance: "+peso(previousBalance)+"\nRemaining balance: "+peso(newBalance);try{if(navigator.share)await navigator.share({title:"Payment receipt",text});else{await navigator.clipboard.writeText(text);toast("Receipt copied. You can paste and share it.");}}catch(e){if(e.name!=="AbortError")toast("Unable to share receipt on this device.");}};
+ $("receipt-share").onclick=async()=>{try{if(navigator.share)await navigator.share({title:"Payment receipt",text:shareText});else{await navigator.clipboard.writeText(shareText);toast("Receipt copied. You can paste and share it.");}}catch(e){if(e.name!=="AbortError")toast("Unable to share receipt on this device.");}};
  $("receipt-print-btn").onclick=()=>{const w=window.open("","_blank","width=600,height=700");if(!w){toast("Allow pop-ups to print the receipt.");return;}w.document.write("<!doctype html><html><head><title>Payment Receipt</title><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{font:16px Arial;padding:28px;color:#222}h2,h3{text-align:center}p{padding:8px 0;border-bottom:1px solid #ddd}.receipt-thanks{text-align:center;margin-top:30px}</style></head><body>"+receipt+"<script>window.onload=()=>window.print()<\/script></body></html>");w.document.close();};
 }
+
 async function reversePaymentAtomic(paymentId,reason){
  return new Promise((resolve,reject)=>{
   const tx=db.transaction(["payments","loans","palistaEntries","audit"],"readwrite");
@@ -179,6 +209,8 @@ async function showLoanPaymentHistory(loanId){
  const rows=payments.filter(p=>p.sourceType==="loan"&&p.sourceId===loanId).sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.createdAt||"").localeCompare(b.createdAt||""));
  const paid=rows.filter(p=>!p.reversedAt&&!p.reversalOf&&p.amountCents>0).reduce((s,p)=>s+p.amountCents,0),balance=Math.max(0,(Number(loan.totalDueCents)||0)-paid);
  const table=rows.length?("<div class=\"payment-history-table-wrap\"><table class=\"payment-history-table\"><thead><tr><th>Payment date</th><th>Amount</th><th>Note / details</th><th>Status</th></tr></thead><tbody>"+rows.map(p=>{const reversed=!!p.reversedAt||!!p.reversalOf,amount=Number(p.amountCents)||0;return "<tr><td>"+dateLabel(p.date)+"</td><td class=\"payment-history-amount\">"+(amount<0?"− ":"")+peso(Math.abs(amount))+"</td><td>"+esc(p.note||(p.migrationEntry?"Historical payment":"—"))+"</td><td><span class=\"payment-history-status "+(reversed?"overdue":"paid")+"\">"+(p.reversalOf?"REVERSAL":p.reversedAt?"REVERSED":p.migrationEntry?"HISTORICAL":"RECORDED")+"</span></td></tr>";}).join("")+"</tbody></table></div>"):"<div class=\"empty-note\">No payments have been recorded for this PAUTANG yet.</div>";
+ const scheduleRows=loanScheduleStatus(loan,rows,today()).rows;
+ const scheduleTable="<h3>Collection coverage</h3><div class=\"payment-history-table-wrap\"><table class=\"payment-history-table\"><thead><tr><th>Collection date</th><th>Scheduled</th><th>Applied</th><th>Remaining</th><th>Status</th></tr></thead><tbody>"+scheduleRows.map(x=>"<tr><td>"+dateLabel(x.date)+"</td><td>"+peso(x.amountCents)+"</td><td>"+peso(x.paidCents)+"</td><td>"+peso(x.outstandingCents)+"</td><td>"+(x.outstandingCents===0?"COVERED":x.paidCents>0?"PARTIAL":x.date<today()?"OVERDUE":"UNPAID")+"</td></tr>").join("")+"</tbody></table></div>";
  const summary="<div class=\"payment-history-summary\"><div><span>Total agreed</span><strong>"+peso(loan.totalDueCents||0)+"</strong></div><div><span>Total paid</span><strong>"+peso(paid)+"</strong></div><div><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div></div>";
  dialog("Payment history — "+(customer?.name||"PAUTANG"),summary+"<div class=\"field\"><label for=\"history-filter\">Filter payments</label><select id=\"history-filter\"><option value=\"all\">All entries</option><option value=\"recorded\">Recorded payments</option><option value=\"reversed\">Reversed entries</option><option value=\"historical\">Historical migration</option></select></div>"+table,'<button type="button" class="button secondary wide" onclick="closeDialog()">Close</button>');$("history-filter").onchange=()=>{const v=$("history-filter").value;document.querySelectorAll(".payment-history-table tbody tr").forEach((tr,i)=>{const p=rows[i],status=p?.reversalOf||p?.reversedAt?"reversed":p?.migrationEntry?"historical":"recorded";tr.hidden=v!=="all"&&v!==status;});};
 }
