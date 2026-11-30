@@ -121,8 +121,26 @@ async function paymentDialog(sourceId,type){
  const [payments,customers]=await Promise.all([getAll("payments"),getAll("customers")]),customer=customers.find(x=>x.id===rec.customerId),balance=type==="loan"?loanBalance(rec,payments):palistaBalance(rec,payments);
  if(balance<=0){toast("This account is already fully paid.");return;}
  const validPayments=type==="loan"?effectiveLoanPayments(rec,payments,today()):payments.filter(x=>x.sourceType==="palista"&&x.sourceId===sourceId&&!x.reversedAt&&!x.reversalOf&&Number(x.amountCents)>0&&x.date&&x.date<=today()&&(!x.createdAt||x.date<=localDateFromTimestamp(x.createdAt)));
- const lastPayment=validPayments.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt||"").localeCompare(a.createdAt||""))[0];
+ const orderedPayments=validPayments.slice().sort((a,b)=>(a.createdAt||a.date).localeCompare(b.createdAt||b.date)||a.date.localeCompare(b.date));
+ const lastPayment=orderedPayments[orderedPayments.length-1]||null;
+ let lastPaymentAllocations=[],recommendedDate=type==="loan"?(buildLoanSchedule(rec)[0]?.date||today()):today(),lastCoveredDate=null,lastCoveragePartial=false,lastCoverageRemaining=0;
+ if(type==="loan"){
+  const simulated=buildLoanSchedule(rec).map(x=>({...x,remainingCents:x.amountCents}));
+  for(const payment of orderedPayments){
+   let left=Number(payment.amountCents)||0;const applied=[];
+   for(const installment of simulated){if(left<=0)break;if(installment.remainingCents<=0)continue;const take=Math.min(left,installment.remainingCents);installment.remainingCents-=take;left-=take;applied.push({date:installment.date,index:installment.index,appliedCents:take,remainingCents:installment.remainingCents});}
+   if(payment===lastPayment)lastPaymentAllocations=applied;
+  }
+  if(lastPaymentAllocations.length){
+   const finalAllocation=lastPaymentAllocations[lastPaymentAllocations.length-1];
+   lastCoveredDate=finalAllocation.date;lastCoveragePartial=finalAllocation.remainingCents>0;lastCoverageRemaining=finalAllocation.remainingCents;
+   const schedule=buildLoanSchedule(rec),coveredIndex=schedule.findIndex(x=>x.date===lastCoveredDate);
+   recommendedDate=lastCoveragePartial?lastCoveredDate:(schedule[coveredIndex+1]?.date||lastCoveredDate);
+  }else recommendedDate=buildLoanSchedule(rec)[0]?.date||today();
+ }
  const lastPaymentSummary=lastPayment?"Last payment received: "+dateLabel(lastPayment.date)+" · "+peso(lastPayment.amountCents):"No previous payment recorded for this account.";
+ const coverageSummary=type==="loan"?(lastPayment?(lastCoveredDate?"Last collection covered: "+dateLabel(lastCoveredDate)+" · "+(lastCoveragePartial?"PARTIAL · "+peso(lastCoverageRemaining)+" still unpaid":"FULLY PAID"):"Payment not allocated to a scheduled collection"):"No collection has been covered yet"):"";
+ const recommendedLabel=type==="loan"?"Recommended next collection date: "+dateLabel(recommendedDate):"";
  const scheduleStatus=loanScheduleStatus(rec,payments,today());
  const allocationFor=amount=>{
   if(type!=="loan")return [];
@@ -137,9 +155,17 @@ async function paymentDialog(sourceId,type){
   return Math.min(balance,scheduleStatus.rows.filter(x=>x.date<=cutoff).reduce((sum,x)=>sum+x.outstandingCents,0));
  };
  const initialExpected=expectedThrough(today());
- const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div><div class='last-payment-summary'>"+esc(lastPaymentSummary)+"</div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'></div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'></div>":"")+field("Note (optional)","paynote")+"<div class='notice'>Partial and advance payments are allowed. The preview shows exactly which unpaid collection dates this payment will cover, oldest first. A preview does not change the account until you confirm and save.</div>";
+ const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div><div class='last-payment-summary'><strong>"+esc(lastPaymentSummary)+"</strong>"+(type==="loan"?"<div>"+esc(coverageSummary)+"</div><div class='recommended-payment-date'><span>"+esc(recommendedLabel)+"</span><button type='button' class='text-button' id='use-recommended-date'>Use recommended date</button></div>":"")+"</div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'></div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'></div>":"")+field("Note (optional)","paynote")+"<div class='notice'>Partial and advance payments are allowed. The preview shows exactly which unpaid collection dates this payment will cover, oldest first. A preview does not change the account until you confirm and save.</div>";
  dialog(type==="loan"?"Record PAUTANG payment":"Record PALISTA payment",html,'<button type="button" class="button secondary" onclick="closeDialog()">Cancel</button><button type="button" class="button primary" id="save-payment">Review payment</button>');
  const amountInput=$("payamount"),dateInput=$("paydate");
+ if(type==="loan"){
+  $("use-recommended-date").onclick=()=>{
+   dateInput.value=recommendedDate;
+   const due=expectedThrough(recommendedDate);
+   amountInput.value=due>0?(due/100).toFixed(2):"";
+   updatePreview();
+  };
+ }
  const updatePreview=()=>{
   const date=dateInput.value,amount=cents(amountInput.value),due=expectedThrough(date);
   $("payment-due-hint").textContent=due>0?"Unpaid collections carried forward through "+dateLabel(date>today()?date:today())+": "+peso(due)+".":"No unpaid collection is due through "+dateLabel(date>today()?date:today())+". You can still record an advance payment.";
