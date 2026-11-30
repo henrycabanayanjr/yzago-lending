@@ -1,7 +1,7 @@
 {
-  "name": "YZAGO Lending",
-  "short_name": "YZAGO",
-  "description": "Offline-first lending and palista records for one owner",
+  "name": "TALAAN · Sari-Sari Store Records",
+  "short_name": "TALAAN",
+  "description": "Offline-first sari-sari store PAUTANG and PALISTA records",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
