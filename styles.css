@@ -107,3 +107,6 @@ dialog{overflow:hidden;}
 .customer-summary-link:active{background:#f2edf9}
 .customer-summary-arrow{font-size:28px;color:var(--purple);line-height:1}
 .customer-summary-link:focus-visible{outline:3px solid var(--purple);outline-offset:-3px;border-radius:10px}
+
+#backup-status{padding:10px 12px;background:#f4f0fa;border:1px solid var(--line);border-radius:10px;line-height:1.45}
+.report-button{min-height:76px}
