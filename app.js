@@ -68,8 +68,8 @@ async function recordPaymentAtomic(sourceId,type,amountCents,date,note){
    if(processed||!source||!payments)return;processed=true;
    const balance=type==="loan"?loanBalance(source,payments):palistaBalance(source,payments);
    if(!Number.isSafeInteger(amountCents)||amountCents<=0||amountCents>balance){failure=new Error("Payment exceeds the remaining balance. Refresh and try again.");tx.abort();return;}
-   if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date)){failure=new Error("Enter a valid payment date.");tx.abort();return;}
-   const payment={id:uid(),sourceId,sourceType:type,customerId:source.customerId,amountCents,date,note,createdAt:new Date().toISOString()};
+   if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>today()){failure=new Error("Enter the actual date the payment was received. Future-dated payments cannot be recorded as received.");tx.abort();return;}
+   payment={id:uid(),sourceId,sourceType:type,customerId:source.customerId,amountCents,date,note,createdAt:new Date().toISOString()};
    tx.objectStore("payments").add(payment);
    const remaining=balance-amountCents;
    if(remaining===0){source.status="paid";source.completedAt=new Date().toISOString();}else if(source.status==="paid"){source.status="active";delete source.completedAt;}
