@@ -110,3 +110,15 @@ dialog{overflow:hidden;}
 
 #backup-status{padding:10px 12px;background:#f4f0fa;border:1px solid var(--line);border-radius:10px;line-height:1.45}
 .report-button{min-height:76px}
+
+
+/* Clear separation of PAUTANG and PALISTA in the customer ledger */
+.account-balance-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:-5px 0 16px}
+.account-balance-breakdown>div{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#faf8fd;min-width:0}
+.account-balance-breakdown>div:first-child{border-left:4px solid var(--purple2)}
+.account-balance-breakdown>div:last-child{border-left:4px solid var(--teal)}
+.account-balance-breakdown span{font-size:14px;color:var(--muted);font-weight:800}
+.account-balance-breakdown strong{font-size:20px;overflow-wrap:anywhere}
+.account-section-note{margin:-5px 0 10px;color:var(--muted);font-size:14px;line-height:1.4}
+@media(min-width:650px){dialog{width:min(94vw,760px)}}
+@media(max-width:420px){.account-balance-breakdown{grid-template-columns:1fr}.account-balance-breakdown>div{flex-direction:row;justify-content:space-between;align-items:center}}
