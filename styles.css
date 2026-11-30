@@ -64,3 +64,11 @@
 .allocation-preview-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px dashed #ddd4e9;font-size:14px}
 .allocation-preview-row span{min-width:0}
 .allocation-preview-row strong{white-space:nowrap}
+
+/* Dialog and PAUTANG schedule layout refinement */
+dialog{overflow:hidden;}
+.dialog-shell{max-height:90vh;overflow-y:auto;overscroll-behavior:contain;}
+.dialog-header{position:sticky;top:-20px;z-index:3;background:#fff;padding:4px 0 12px;margin-bottom:12px;}
+.schedule-list .record-row{align-items:flex-start;gap:8px;}
+.schedule-list .record-main{flex:1;min-width:0;}
+.schedule-list .record-amount{flex:0 0 auto;white-space:normal;text-align:right;}
