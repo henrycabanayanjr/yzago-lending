@@ -157,3 +157,58 @@ html[data-font-size="small"] body{zoom:.82}
 html[data-font-size="medium"] body{zoom:.92}
 html[data-font-size="large"] body{zoom:1}
 html[data-font-size="extra"] body{zoom:1.08}
+
+
+/* Premium, consistent customer account presentation */
+.account-record-card{
+ display:block;width:100%;box-sizing:border-box;
+ background:linear-gradient(180deg,#fff 0%,#fdfcff 100%);
+ border:1px solid #e7e0f0;border-radius:18px;
+ padding:18px;margin:14px 0 18px;
+ box-shadow:0 5px 18px rgba(48,31,83,.07);
+}
+.loan-account-card{border-top:4px solid #7955c8;border-left:1px solid #e7e0f0}
+.palista-account-card{border-top:4px solid #15977e;border-left:1px solid #e7e0f0}
+.account-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.account-card-title{font-size:18px;font-weight:900;line-height:1.3;letter-spacing:.01em}
+.account-card-subtitle{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin-top:5px;padding:4px 9px;border-radius:99px;background:#f0ebfa;color:#5c3a9b;font-size:11px;font-weight:900;letter-spacing:.05em}
+.palista-account-card .account-card-subtitle{background:#e2f4ef;color:#08745f}
+.account-card-balance{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:15px 16px;margin:0 0 14px;border-radius:14px;background:#f0eafa;color:#4f318d}
+.palista-account-card .account-card-balance{background:#e1f4ef;color:#08745f}
+.account-card-balance span{font-size:12px;font-weight:850;text-transform:uppercase;letter-spacing:.06em}
+.account-card-balance strong{font-size:30px;line-height:1.12;font-weight:950;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.account-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 16px}
+.account-card-grid>div{display:flex;flex-direction:column;justify-content:center;gap:5px;min-height:57px;padding:10px 12px;background:#faf9fc;border:1px solid #eee9f4;border-radius:12px;box-sizing:border-box}
+.account-card-grid span,.account-card-facts span{display:block;color:#746d80;font-size:11px;font-weight:800;letter-spacing:.025em}
+.account-card-grid strong,.account-card-facts strong{display:block;color:#25202d;font-size:15px;font-weight:850;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.account-card-section-title{margin:16px 0 10px;padding-top:13px;border-top:1px solid #eee9f4;color:#33274b;font-size:14px;font-weight:950;text-transform:uppercase;letter-spacing:.055em}
+.account-card-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px}
+.account-card-facts>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.account-card-action{width:100%;min-height:48px;margin:17px 0 8px;border-radius:12px;font-weight:900}
+.account-record-card .schedule-details{margin-top:8px;padding-top:12px;border-top:1px solid #eee9f4}
+.account-record-card .schedule-details summary{color:#563793;font-size:13px;font-weight:850;cursor:pointer}
+.account-record-card .schedule-list{margin-top:10px}
+.account-module-total{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;border-radius:14px;margin:0 0 14px}
+.account-module-total span{font-size:13px;font-weight:850}
+.account-module-total strong{font-size:25px;font-weight:950;font-variant-numeric:tabular-nums}
+.loan-total{background:#f0eafa;color:#50318f}
+.palista-total{background:#e1f4ef;color:#08745f}
+.palista-payment-action{margin:0 0 12px;min-height:46px}
+.profile-contact{display:grid;gap:10px;margin:4px 0 18px}
+.profile-contact>div{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid #eee9f4;border-radius:12px;background:#fbfaff}
+.profile-contact span,.profile-account-tile>span{font-size:12px;font-weight:850;color:#746d80}
+.profile-contact strong{font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.profile-account-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.profile-account-tile{min-width:0;padding:15px;border-radius:15px;border:1px solid #e8e1f0;background:#fff;display:flex;flex-direction:column;gap:8px}
+.profile-account-tile strong{font-size:22px;font-weight:950;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.profile-account-tile button{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:9px 0 0;border:0;border-top:1px solid #eee9f4;background:transparent;color:#563793;font-size:12px;font-weight:900;text-align:left}
+.profile-account-tile.palista-tile button{color:#08745f}
+.loan-tile{border-top:4px solid #7955c8}.palista-tile{border-top:4px solid #15977e}
+@media(max-width:520px){
+ .account-record-card{padding:14px;border-radius:15px}
+ .account-card-balance strong{font-size:27px}
+ .account-card-grid{gap:7px}
+ .account-card-grid>div{padding:9px;min-height:54px}
+ .account-card-facts{gap:11px}
+ .profile-account-links{grid-template-columns:1fr}
+}
