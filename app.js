@@ -84,11 +84,11 @@ async function paymentDialog(sourceId,type){
  const p=await getAll("payments"),balance=type==="loan"?loanBalance(rec,p):palistaBalance(rec,p);if(balance<=0){toast("This account is already fully paid.");return;}
  const expectedThrough=date=>{
   if(type!=="loan")return balance;
-  const schedule=buildLoanSchedule(rec),received=p.filter(x=>x.sourceType==="loan"&&x.sourceId===rec.id&&x.amountCents>0&&x.date<=date).reduce((sum,x)=>sum+x.amountCents,0);
+  const schedule=buildLoanSchedule(rec),received=p.filter(x=>x.sourceType==="loan"&&x.sourceId===rec.id&&x.date<=date).reduce((sum,x)=>sum+(Number(x.amountCents)||0),0);
   let remaining=received;
   return Math.min(balance,schedule.filter(x=>x.date<=date).reduce((sum,item)=>{const applied=Math.min(item.amountCents,remaining);remaining-=applied;return sum+item.amountCents-applied;},0));
  };
- const isDaily=type==="loan"&&(rec.collectionFrequency||"one-time")==="daily";
+ const frequency=String(rec.collectionFrequency||rec.note||"").toLowerCase();const isDaily=type==="loan"&&(frequency==="daily"||frequency.includes("daily"));
  const initialExpected=expectedThrough(today());
  const amountLabel=isDaily?"Expected to receive today (including carry-forward) (₱)":"Expected to receive by selected date (₱)";
  const hint=isDaily?"Today's collection plus every unpaid daily collection carried forward from earlier days.":"All unpaid scheduled collections due on or before the selected date.";
