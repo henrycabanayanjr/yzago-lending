@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#38236f">
+<meta name="description" content="YZAGO Lending offline-first owner records">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<title>YZAGO Lending</title>
+</head>
+<body>
+<header class="topbar"><div><div class="brand">YZAGO <span>LENDING</span></div><div class="subbrand">Simple records. Clear collections.</div></div><div class="status"><span class="dot"></span><span id="connection-label">Offline ready</span></div></header>
+<main class="container">
+<section id="overview" class="page active">
+<div class="page-heading"><div><p class="eyebrow">FINANCIAL OVERVIEW</p><h1>Good day!</h1></div><button class="button secondary" id="backup-btn">Backup</button></div>
+<div class="hero-card"><div class="muted-light">TOTAL OUTSTANDING BALANCE</div><div class="hero-amount" id="total-outstanding">₱0.00</div><div class="muted-light small">Combined active PAUTANG and PALISTA balances</div></div>
+<div class="stats-grid">
+<article class="stat-card"><div class="stat-icon purple">₱</div><div class="stat-label">PAUTANG</div><div class="stat-value" id="pautang-total">₱0.00</div><div class="stat-foot"><b id="pautang-count">0</b> active accounts</div></article>
+<article class="stat-card"><div class="stat-icon teal">▤</div><div class="stat-label">PALISTA</div><div class="stat-value" id="palista-total">₱0.00</div><div class="stat-foot"><b id="palista-count">0</b> active accounts</div></article>
+<article class="stat-card"><div class="stat-icon orange">◷</div><div class="stat-label">EXPECTED TODAY</div><div class="stat-value" id="due-today">₱0.00</div><div class="stat-foot" id="due-today-count">0 accounts due</div></article>
+<article class="stat-card"><div class="stat-icon red">!</div><div class="stat-label">OVERDUE BALANCE</div><div class="stat-value" id="overdue-total">₱0.00</div><div class="stat-foot" id="overdue-count">0 overdue accounts</div></article>
+</div>
+<div class="section-heading"><h2>Quick actions</h2></div><div class="quick-grid">
+<button class="quick-action" data-go="pautang"><span class="quick-symbol purple">₱</span><span>New PAUTANG</span></button>
+<button class="quick-action" data-go="palista"><span class="quick-symbol teal">＋</span><span>New PALISTA</span></button>
+<button class="quick-action" data-go="customers"><span class="quick-symbol blue">♙</span><span>Customers</span></button>
+<button class="quick-action" data-go="collections"><span class="quick-symbol orange">✓</span><span>Record payment</span></button></div>
+<div class="section-heading"><h2>Needs attention</h2><button class="text-button" data-go="collections">View all</button></div><div id="attention-list" class="list-card empty-state">No accounts need attention yet.</div>
+<div class="section-heading"><h2>Recent activity</h2></div><div id="recent-list" class="list-card empty-state">No transactions recorded yet.</div>
+</section>
+<section id="customers" class="page"><div class="page-heading"><div><p class="eyebrow">CUSTOMER RECORDS</p><h1>Customers</h1></div><button class="button primary" id="add-customer-btn">＋ Add customer</button></div><input id="customer-search" class="search" placeholder="Search name or mobile number"><div id="customer-list" class="list-card empty-state">No customers yet.</div></section>
+<section id="pautang" class="page"><div class="page-heading"><div><p class="eyebrow">INTEREST-BEARING LOANS</p><h1>PAUTANG</h1></div><button class="button primary" id="new-pautang-btn">＋ New loan</button></div><div class="module-summary"><span>Outstanding PAUTANG</span><strong id="pautang-module-total">₱0.00</strong></div><div id="pautang-list" class="list-card empty-state">No PAUTANG records yet.</div></section>
+<section id="palista" class="page"><div class="page-heading"><div><p class="eyebrow">ZERO-INTEREST CUSTOMER CREDIT</p><h1>PALISTA</h1></div><button class="button primary" id="new-palista-btn">＋ Add utang</button></div><div class="module-summary teal-panel"><span>Outstanding PALISTA</span><strong id="palista-module-total">₱0.00</strong></div><div id="palista-list" class="list-card empty-state">No PALISTA records yet.</div></section>
+<section id="collections" class="page"><div class="page-heading"><div><p class="eyebrow">PAYMENT MONITORING</p><h1>Collections</h1></div></div><div class="stats-grid compact"><article class="stat-card"><div class="stat-label">COLLECTED TODAY</div><div class="stat-value" id="collected-today">₱0.00</div></article><article class="stat-card"><div class="stat-label">EXPECTED TODAY</div><div class="stat-value" id="collections-expected">₱0.00</div></article></div><div class="section-heading"><h2>Accounts due / overdue</h2></div><div id="collection-list" class="list-card empty-state">No due accounts.</div></section>
+<section id="reports" class="page"><div class="page-heading"><div><p class="eyebrow">RECORDS AND SAFETY</p><h1>Reports & backup</h1></div></div><div class="report-grid"><button class="report-button" id="export-btn"><strong>⬇ Export backup</strong><span>Save all records to a JSON file.</span></button><button class="report-button" id="import-btn"><strong>⬆ Restore backup</strong><span>Restore from a previous backup.</span></button><button class="report-button" id="archive-btn"><strong>Completed accounts</strong><span>View completed records.</span></button><button class="report-button" id="settings-btn"><strong>Accessibility settings</strong><span>Change text size.</span></button></div><input type="file" id="restore-file" accept="application/json" hidden><div class="notice"><strong>Important:</strong> Keep backup copies in a second safe location. Records stored only on this phone may be lost if its app storage is cleared.</div></section>
+</main>
+<nav class="bottom-nav" aria-label="Main navigation"><button class="nav-item active" data-page="overview"><span>⌂</span><small>Overview</small></button><button class="nav-item" data-page="pautang"><span>₱</span><small>Pautang</small></button><button class="nav-item" data-page="palista"><span>▤</span><small>Palista</small></button><button class="nav-item" data-page="customers"><span>♙</span><small>Customers</small></button><button class="nav-item" data-page="reports"><span>☷</span><small>More</small></button></nav>
+<dialog id="app-dialog"><form method="dialog" class="dialog-shell" id="dialog-form"><div class="dialog-header"><h2 id="dialog-title">Add record</h2><button class="icon-button" value="cancel" aria-label="Close">✕</button></div><div id="dialog-content"></div><div class="dialog-actions" id="dialog-actions"></div></form></dialog><div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body></html>
