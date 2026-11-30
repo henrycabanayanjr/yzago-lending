@@ -290,6 +290,14 @@ async function openCustomer(id,view='profile'){
   if(loanReminder){const field=loanReminder.closest(".field");field?.remove();field?.nextElementSibling?.remove();}
  }
  if(view==="loan"){
+  const content=$("dialog-content");
+  content.querySelector(".module-summary")?.remove();
+  content.querySelector(".account-balance-breakdown")?.remove();
+  const summary=document.createElement("div");
+  summary.className="module-summary";
+  summary.innerHTML='<span>PAUTANG outstanding</span><strong>'+peso(loanBal)+'</strong>';
+  const first=content.querySelector("p");
+  if(first)first.insertAdjacentElement("beforebegin",summary);
   $("customer-add-palista")?.remove();
   const headings=[...$("dialog-content").querySelectorAll(".section-heading")];
   const palHeading=headings.find(h=>h.textContent.includes("PALISTA history"));
