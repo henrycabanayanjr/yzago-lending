@@ -12,3 +12,12 @@
 .gate-submit{width:100%;margin-top:18px;min-height:58px}.gate-card .gate-error{color:#b93838;font-weight:800;min-height:22px}.gate-card .gate-foot{font-size:14px;margin-top:22px}
 #lock-app-btn{margin-left:auto;white-space:nowrap}.security-note{border-color:#e4c47a}body.app-locked{overflow:hidden}
 @media(max-width:480px){.gate-card{padding:22px}.gate-card h1{font-size:27px}}
+
+
+.schedule-details{margin-top:10px;font-size:16px}
+.schedule-details summary{cursor:pointer;color:var(--purple,#7650c8);font-weight:800;padding:8px 0}
+.schedule-list{border-left:3px solid var(--purple,#7650c8);padding-left:10px;margin-top:6px}
+.schedule-list .record-row{padding:8px 0}
+.schedule-list .record-name{font-size:15px}
+.schedule-list .record-meta{font-size:13px}
+.schedule-list .record-amount{font-size:15px}
