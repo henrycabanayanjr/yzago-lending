@@ -255,57 +255,13 @@ async function openCustomer(id,view='profile'){
  const loanDetails=customerLoans.map(x=>"Pautang "+x.index+" ("+dateLabel(x.loan.startDate||x.loan.releaseDate)+"): Cash released "+peso(x.loan.principalCents??x.loan.totalDueCents??0)+", agreed repayment "+peso(x.loan.totalDueCents||0)+", remaining "+peso(x.outstanding)+".").join(" ");
  const msg=customerLoans.length?"Hello "+c.name+"! Good day po. Here is your PAUTANG account summary: "+loanDetails+" Total remaining balance for all active loans: "+peso(loanOutstanding)+". Expected collection today, including unpaid previous installments carried forward: "+peso(loanDueToday)+". Kindly settle the amount due today. Thank you po!":"Hello "+c.name+"! Good day po. You currently have no outstanding PAUTANGs on our record. Thank you po!";
  const palistaMsg=palistaDue>0?"Hello "+c.name+"! Good day po. This is a friendly reminder that your PALISTA payment expected today, including unpaid previous PALISTA entries carried forward, is "+peso(palistaDue)+". Your total outstanding PALISTA balance is "+peso(palistaTotal)+". Kindly settle today. Thank you po!":"Hello "+c.name+"! Good day po. This is a friendly reminder that your total outstanding PALISTA balance is "+peso(palistaTotal)+". There are no PALISTA entries scheduled for payment today. Thank you po!";
- dialog(c.name,`<div class="module-summary"><span>Total customer outstanding</span><strong>${peso(bal)}</strong></div><div class="account-balance-breakdown"><div><span>PAUTANG balance</span><strong>${peso(loanBal)}</strong></div><div><span>PALISTA balance</span><strong>${peso(palBal)}</strong></div></div><p><b>Mobile:</b> ${esc(c.phone||"Not provided")}</p><p><b>Address:</b> ${esc(c.address||"Not provided")}</p><div class="detail-actions"><button type="button" class="button primary" id="customer-new-loan">+ New PAUTANG</button><button type="button" class="outline-button" id="customer-add-palista">+ Add PALISTA</button></div><div class="section-heading"><h2>PAUTANG history</h2></div><p class="account-section-note">Cash loans and their repayment schedules only. PALISTA is tracked separately below.</p>${loanRows||'<div class="empty-note">No PAUTANG records yet.</div>'}<div class="section-heading"><h2>PALISTA history</h2></div><p class="account-section-note">Store goods or cash advances with no interest. These balances are not PAUTANG loans.</p><button type="button" class="button primary wide" id="customer-palista-payment">Record PALISTA payment</button>${palRows||'<div class="empty-note">No PALISTA records yet.</div>'}<div class="section-heading"><h2>Payment history</h2></div>${history||'<div class="empty-note">No payments recorded yet.</div>'}<div class="field"><label>Ready-made overall payment reminder</label><textarea id="smsbody" rows="4">${esc(msg)}</textarea></div><div class="detail-actions"><button type="button" class="outline-button" id="copy-sms">Copy message</button><button type="button" class="button primary" id="send-sms">Open SMS</button></div><div class="field"><label>Ready-made PALISTA payment reminder</label><textarea id="palista-smsbody" rows="4">${esc(palistaMsg)}</textarea></div><div class="detail-actions"><button type="button" class="outline-button" id="copy-palista-sms">Copy PALISTA message</button><button type="button" class="button primary" id="send-palista-sms">Open SMS</button></div>`,'<button type="button" class="button secondary wide" onclick="closeDialog()">Close</button>');
- if(view==="profile"){
-  const content=$("dialog-content");
-  content.querySelector(".module-summary")?.remove();
-  content.querySelector(".account-balance-breakdown")?.remove();
-  const contact=content.querySelector("p");
-  const address=contact?.nextElementSibling;
-  const actions=address?.nextElementSibling;
-  if(actions?.classList.contains("detail-actions"))actions.remove();
-  const headings=[...content.querySelectorAll(".section-heading")];
-  headings.forEach(h=>h.remove());
-  content.querySelectorAll(".record-row,.empty-note,.account-section-note,.field,.detail-actions").forEach(n=>n.remove());
-  const balance=document.createElement("div");
-  balance.className="account-balance-breakdown";
-  balance.innerHTML='<div><span>PAUTANG balance</span><strong>'+peso(loanBal)+'</strong><button type="button" class="text-button" id="profile-open-loan">Open PAUTANG</button></div><div><span>PALISTA balance</span><strong>'+peso(palBal)+'</strong><button type="button" class="text-button" id="profile-open-palista">Open PALISTA</button></div>';
-  if(address)address.insertAdjacentElement("afterend",balance);else content.appendChild(balance);
-  $("profile-open-loan").onclick=()=>openCustomer(id,"loan");
-  $("profile-open-palista").onclick=()=>openCustomer(id,"palista");
- }
- if(view==="palista"){
-  const content=$("dialog-content");
-  content.querySelector(".module-summary")?.remove();
-  content.querySelector(".account-balance-breakdown")?.remove();
-  const summary=document.createElement("div");
-  summary.className="module-summary teal-panel";
-  summary.innerHTML='<span>PALISTA outstanding</span><strong>'+peso(palBal)+'</strong>';
-  const first=content.querySelector("p");
-  if(first)first.insertAdjacentElement("beforebegin",summary);
-  const loanHeading=[...content.querySelectorAll(".section-heading")].find(h=>h.textContent.includes("PAUTANG history"));
-  if(loanHeading){let node=loanHeading;while(node){const next=node.nextElementSibling;if(next?.classList.contains("section-heading")){node.remove();break;}node.remove();node=next;}}
-  const loanButton=content.querySelector("#customer-new-loan");loanButton?.remove();
-  const loanReminder=[...content.querySelectorAll("label")].find(x=>x.textContent.includes("overall payment reminder"));
-  if(loanReminder){const field=loanReminder.closest(".field");const actions=field?.nextElementSibling;if(actions?.classList.contains("detail-actions"))actions.remove();field?.remove();}
- }
- if(view==="loan"){
-  const content=$("dialog-content");
-  content.querySelector(".module-summary")?.remove();
-  content.querySelector(".account-balance-breakdown")?.remove();
-  const summary=document.createElement("div");
-  summary.className="module-summary";
-  summary.innerHTML='<span>PAUTANG outstanding</span><strong>'+peso(loanBal)+'</strong>';
-  const first=content.querySelector("p");
-  if(first)first.insertAdjacentElement("beforebegin",summary);
-  $("customer-add-palista")?.remove();
-  const headings=[...$("dialog-content").querySelectorAll(".section-heading")];
-  const palHeading=headings.find(h=>h.textContent.includes("PALISTA history"));
-  const paymentHeading=headings.find(h=>h.textContent.includes("Payment history"));
-  if(palHeading){let node=palHeading;while(node&&node!==paymentHeading){const next=node.nextElementSibling;node.style.display="none";node=next;}}
-  const palistaReminder=[...$("dialog-content").querySelectorAll("label")].find(x=>x.textContent.includes("PALISTA payment reminder"));
-  if(palistaReminder){const field=palistaReminder.closest(".field");if(field)field.style.display="none";const actions=field?.nextElementSibling;if(actions)actions.style.display="none";}
- }
+ const profileView=view==="profile",loanView=view==="loan",palView=view==="palista";
+ const paymentHistory=history||'<div class="empty-note">No payments recorded yet.</div>';
+ const profileContent=`<section class="customer-profile"><div class="profile-contact"><div><span>Mobile</span><strong>${esc(c.phone||"Not provided")}</strong></div><div><span>Address</span><strong>${esc(c.address||"Not provided")}</strong></div></div><div class="profile-account-links"><article class="profile-account-tile loan-tile"><span>PAUTANG balance</span><strong>${peso(loanBal)}</strong><button type="button" id="profile-open-loan">View PAUTANG account <b>›</b></button></article><article class="profile-account-tile palista-tile"><span>PALISTA balance</span><strong>${peso(palBal)}</strong><button type="button" id="profile-open-palista">View PALISTA account <b>›</b></button></article></div></section>`;
+ const loanContent=`<div class="account-module-total loan-total"><span>Total PAUTANG outstanding</span><strong>${peso(loanBal)}</strong></div><div class="detail-actions"><button type="button" class="button primary wide" id="customer-new-loan">+ New PAUTANG</button></div><div class="section-heading"><h2>Loan records</h2></div><p class="account-section-note">Cash loans and their agreed repayment schedules.</p>${loanRows||'<div class="empty-note">No PAUTANG records yet.</div>'}<div class="section-heading"><h2>PAUTANG payment history</h2></div>${paymentHistory}<div class="field"><label>PAUTANG payment reminder</label><textarea id="smsbody" rows="4">${esc(msg)}</textarea></div><div class="detail-actions"><button type="button" class="outline-button" id="copy-sms">Copy message</button><button type="button" class="button primary" id="send-sms">Open SMS</button></div>`;
+ const palistaContent=`<div class="account-module-total palista-total"><span>Total PALISTA outstanding</span><strong>${peso(palBal)}</strong></div><div class="detail-actions"><button type="button" class="button primary wide" id="customer-add-palista">+ Add PALISTA</button></div><div class="section-heading"><h2>PALISTA entries</h2></div><p class="account-section-note">Store goods or cash advances with no interest.</p><button type="button" class="button primary wide palista-payment-action" id="customer-palista-payment">Record PALISTA payment</button>${palRows||'<div class="empty-note">No PALISTA records yet.</div>'}<div class="section-heading"><h2>PALISTA payment history</h2></div>${paymentHistory}<div class="field"><label>PALISTA payment reminder</label><textarea id="palista-smsbody" rows="4">${esc(palistaMsg)}</textarea></div><div class="detail-actions"><button type="button" class="outline-button" id="copy-palista-sms">Copy PALISTA message</button><button type="button" class="button primary" id="send-palista-sms">Open SMS</button></div>`;
+ dialog(c.name,profileView?profileContent:loanView?loanContent:palistaContent,'<button type="button" class="button secondary wide" onclick="closeDialog()">Close</button>');
+ if(profileView){$("profile-open-loan").onclick=()=>openCustomer(id,"loan");$("profile-open-palista").onclick=()=>openCustomer(id,"palista");}
  $("customer-new-loan")?.addEventListener("click",()=>{closeDialog();addLoan(id);});$("customer-add-palista")?.addEventListener("click",()=>{closeDialog();addPalista(id);});
  $("customer-palista-payment")?.addEventListener("click",()=>palistaCustomerPaymentDialog(id));
  $("copy-palista-sms")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("palista-smsbody").value);toast("PALISTA message copied.");}catch{toast("Clipboard permission unavailable.");}});
