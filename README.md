@@ -17,6 +17,8 @@ Single-owner, Android-first, offline-first lending records PWA.
 - Encrypted backup export using PBKDF2-SHA-256 key derivation and AES-256-GCM authenticated encryption.
 - Encrypted backup restore validates the encrypted envelope and record structure, then merges records in one IndexedDB read/write transaction.
 - Payment recording validates the current balance and writes the payment, account completion state, and audit entry in one IndexedDB transaction.
+- Payment history is visible in the customer ledger. Full payment reversals require a reason and owner confirmation, restore the outstanding balance, and create an audit entry.
+- Completed and archived records can be archived or restored without deleting their financial history.
 - Completed loan and PALISTA records retain completion timestamps for the existing completed-record view.
 - Installable PWA manifest with YZAGO icon and versioned offline app-shell cache.
 
@@ -28,8 +30,7 @@ Single-owner, Android-first, offline-first lending records PWA.
 - Local browser storage may be erased by clearing site data, uninstalling, device reset, or device loss. Keep encrypted backups in a separate safe location.
 
 ## Still to complete and verify before production financial use
-1. Payment correction/reversal workflow with a complete audit trail and owner confirmation.
-2. Full archive, restore, and protected permanent deletion for erroneous/duplicate records.
+1. Partial payment corrections and protected permanent deletion for erroneous/duplicate records.
 3. PALISTA customer-level settlement policy (oldest-first or owner-selected entry) and clear handling of multiple expected payment dates.
 4. PAUTANG installment schedule, daily/weekly collection breakdown, and transparent principal/charges/interest disclosures.
 5. Philippine legal and regulatory review of lending terms, disclosures, privacy handling, and record retention.
