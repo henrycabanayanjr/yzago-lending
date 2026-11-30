@@ -150,3 +150,10 @@ dialog{overflow:hidden;}
 html[data-font-size="small"]{font-size:16px}
 html[data-font-size="small"] :is(.brand,h1,h2,.hero-amount,.stat-value,.record-name,.record-amount,.module-summary strong,.button,.quick-action,.search,.field label,.field input,.field select,.field textarea,.report-button,.nav-item span,.dialog-header h2,.account-card-title,.account-card-balance strong,.account-card-grid strong,.account-card-facts strong){font-size:.88em}
 html[data-font-size="small"] :is(.subbrand,.status,.eyebrow,.muted-light,.stat-label,.stat-foot,.record-meta,.record-status,.text-button,.nav-item small,.notice,.account-card-subtitle,.account-card-balance span,.account-card-grid span,.account-card-facts span){font-size:.88em}
+
+
+/* Apply the selected text scale consistently across the whole interface */
+html[data-font-size="small"] body{zoom:.82}
+html[data-font-size="medium"] body{zoom:.92}
+html[data-font-size="large"] body{zoom:1}
+html[data-font-size="extra"] body{zoom:1.08}
