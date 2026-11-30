@@ -25,6 +25,11 @@ Single-owner, Android-first, offline-first lending records PWA.
 - Completed loan and PALISTA records retain completion timestamps for the existing completed-record view.
 - Installable PWA manifest with YZAGO icon and versioned offline app-shell cache.
 
+- PAUTANG includes a live written-term disclosure showing cash released, agreed simple interest and basis, dates, charges, total repayment, and each scheduled installment.
+- Saving a new PAUTANG requires the owner to confirm that the borrower received and signed a written copy of those exact terms. The confirmation timestamp and disclosure snapshot are retained in the loan record and audit log.
+- The app does not capture the borrower's actual signature. Keep the separately signed paper or signed electronic agreement and provide the borrower a copy.
+- PAUTANG interest is calculated as simple prorated interest; the app does not compound unpaid interest or add unagreed late fees.
+
 ## Security limitations — read before using real records
 - The owner PIN is an app-level access barrier only. It does not encrypt IndexedDB records at rest and is not a substitute for Android device security.
 - A technically capable person with access to the device/browser developer tools may bypass the UI gate or inspect local browser storage.
