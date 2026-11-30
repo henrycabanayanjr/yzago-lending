@@ -155,9 +155,9 @@ async function paymentDialog(sourceId,type){
   return Math.min(balance,scheduleStatus.rows.filter(x=>x.date<=cutoff).reduce((sum,x)=>sum+x.outstandingCents,0));
  };
  const initialExpected=expectedThrough(today());
- const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div><div class='last-payment-summary'><strong>"+esc(lastPaymentSummary)+"</strong>"+(type==="loan"?"<div>"+esc(coverageSummary)+"</div><div class='recommended-payment-date'><span>"+esc(recommendedLabel)+"</span><button type='button' class='text-button' id='use-recommended-date'>Use recommended date</button></div>":"")+"</div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'></div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'></div>":"")+field("Note (optional)","paynote")+"<div class='notice'>Partial and advance payments are allowed. The preview shows exactly which unpaid collection dates this payment will cover, oldest first. A preview does not change the account until you confirm and save.</div>";
+ const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div><div class='last-payment-summary'><strong>"+esc(lastPaymentSummary)+"</strong>"+(type==="loan"?"<div>"+esc(coverageSummary)+"</div><div class='recommended-payment-date'><span>"+esc(recommendedLabel)+"</span><button type='button' class='text-button' id='use-recommended-date'>Use recommended date</button></div>":"")+"</div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",initialExpected>0?(initialExpected/100).toFixed(2):"","min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+(type==="loan"?field("Collection coverage through","coverage-date","date",recommendedDate):"")+field("Actual payment date","paydate","date",today())+"<div class='record-meta' id='payment-due-hint'></div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'></div>":"")+field("Note (optional)","paynote")+"<div class='notice'>Partial and advance payments are allowed. The preview shows exactly which unpaid collection dates this payment will cover, oldest first. A preview does not change the account until you confirm and save.</div>";
  dialog(type==="loan"?"Record PAUTANG payment":"Record PALISTA payment",html,'<button type="button" class="button secondary" onclick="closeDialog()">Cancel</button><button type="button" class="button primary" id="save-payment">Review payment</button>');
- const amountInput=$("payamount"),dateInput=$("paydate");
+ const amountInput=$("payamount"),dateInput=$("paydate"),coverageInput=type==="loan"?$("coverage-date"):null;
  if(type==="loan"){
   $("use-recommended-date").onclick=()=>{
    dateInput.value=recommendedDate;
@@ -167,15 +167,15 @@ async function paymentDialog(sourceId,type){
   };
  }
  const updatePreview=()=>{
-  const date=dateInput.value,amount=cents(amountInput.value),due=expectedThrough(date);
-  $("payment-due-hint").textContent=due>0?"Unpaid collections carried forward through "+dateLabel(date>today()?date:today())+": "+peso(due)+".":"No unpaid collection is due through "+dateLabel(date>today()?date:today())+". You can still record an advance payment.";
+  const date=dateInput.value,coverageDate=coverageInput?.value||date,amount=cents(amountInput.value),due=expectedThrough(coverageDate);
+  $("payment-due-hint").textContent=due>0?"Unpaid collections carried forward through "+dateLabel(coverageDate>today()?coverageDate:today())+": "+peso(due)+".":"No unpaid collection is due through "+dateLabel(coverageDate>today()?coverageDate:today())+". You can still record an advance payment.";
   if(type!=="loan")return;
   const rows=amount>0&&amount<=balance?allocationFor(amount):[];
   const totalCovered=rows.filter(x=>x.afterCents===0).length,partial=rows.filter(x=>x.afterCents>0).length;
   $("payment-allocation").innerHTML="<strong>Payment coverage preview · oldest unpaid first</strong>"+(amount<=0?"<div class='record-meta'>Enter the payment amount to see the collection dates it will cover.</div>":amount>balance?"<div class='record-status overdue'>Amount exceeds remaining balance.</div>":rows.length?rows.map(x=>"<div class='allocation-preview-row'><div><b>"+dateLabel(x.date)+"</b><div class='record-meta'>Collection "+x.index+" of "+x.total+" · "+(x.afterCents===0?"Fully covered":"Partial · "+peso(x.afterCents)+" still unpaid")+"</div></div><div class='allocation-amount'><strong>"+peso(x.appliedCents)+"</strong><span class='coverage-tag "+(x.afterCents===0?"covered":"partial")+"'>"+(x.afterCents===0?"COVERED":"PARTIAL")+"</span></div></div>").join("")+"<div class='allocation-total'><span>"+totalCovered+" date(s) fully covered"+(partial?", "+partial+" partial":"")+"</span><strong>"+peso(rows.reduce((sum,x)=>sum+x.appliedCents,0))+"</strong></div>"+(amount>rows.reduce((sum,x)=>sum+x.appliedCents,0)?"<div class='record-meta'>Any remaining amount will be applied to the next unpaid collection.</div>":""):"<div class='record-meta'>No unpaid collection dates remain.</div>");
  };
  amountInput.addEventListener("input",updatePreview);
- dateInput.addEventListener("change",()=>{const due=expectedThrough(dateInput.value);amountInput.value=due>0?(due/100).toFixed(2):"";updatePreview();});
+ dateInput.addEventListener("change",updatePreview);coverageInput?.addEventListener("change",()=>{const due=expectedThrough(coverageInput.value);amountInput.value=due>0?(due/100).toFixed(2):"";updatePreview();});
  updatePreview();
  $("save-payment").onclick=async()=>{
   const btn=$("save-payment");btn.disabled=true;
