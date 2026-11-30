@@ -14,7 +14,8 @@ function getAll(s){return new Promise((resolve,reject)=>{const q=db.transaction(
 function save(s,v){return new Promise((resolve,reject)=>{const tx=db.transaction(s,"readwrite");tx.objectStore(s).put(v);tx.oncomplete=()=>resolve(v);tx.onerror=()=>reject(tx.error);});}
 async function log(action,details={}){await save("audit",{id:uid(),action,details,at:new Date().toISOString()});}
 async function data(){const [customers,loans,entries,payments]=await Promise.all(["customers","loans","palistaEntries","payments"].map(getAll));return{customers,loans,entries,payments};}
-function effectiveLoanPayments(l,p,asOf=today()){return p.filter(x=>x.sourceType==="loan"&&x.sourceId===l.id&&x.date<=asOf&&!x.reversedAt&&!x.reversalOf&&Number(x.amountCents)>0);}
+function localDateFromTimestamp(value){const d=new Date(value);if(!Number.isFinite(d.getTime()))return today();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
+function effectiveLoanPayments(l,p,asOf=today()){return p.filter(x=>{if(x.sourceType!=="loan"||x.sourceId!==l.id||x.reversedAt||x.reversalOf||!(Number(x.amountCents)>0)||!x.date||x.date>asOf)return false;const recordedOn=x.createdAt?localDateFromTimestamp(x.createdAt):today();return x.date<=recordedOn;});}
 function loanBalance(l,p,asOf=today()){return Math.max(0,l.totalDueCents-effectiveLoanPayments(l,p,asOf).reduce((s,x)=>s+x.amountCents,0));}
 function isoAddDays(value,days){const [y,m,d]=value.split("-").map(Number),dt=new Date(Date.UTC(y,m-1,d+days));return dt.toISOString().slice(0,10);}
 function isoAddMonths(value,months){const [y,m,d]=value.split("-").map(Number),base=new Date(Date.UTC(y,m-1+months,1)),last=new Date(Date.UTC(base.getUTCFullYear(),base.getUTCMonth()+1,0)).getUTCDate();return new Date(Date.UTC(base.getUTCFullYear(),base.getUTCMonth(),Math.min(d,last))).toISOString().slice(0,10);}
