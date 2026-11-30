@@ -94,3 +94,5 @@ dialog{overflow:hidden;}
 .receipt-print h2,.receipt-print h3{text-align:center;color:var(--purple)}
 .receipt-thanks{text-align:center;margin-top:22px;font-weight:800}
 @media(max-width:420px){.payment-history-summary{grid-template-columns:1fr}.payment-history-summary>div{display:flex;justify-content:space-between;align-items:center;gap:8px}.payment-history-summary strong{font-size:16px}}
+
+.last-payment-summary{margin:8px 0 14px;padding:10px 12px;border:1px solid #e5deef;border-radius:10px;background:#faf8fd;color:var(--muted);font-size:14px;font-weight:700}
