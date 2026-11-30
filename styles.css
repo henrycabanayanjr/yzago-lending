@@ -54,3 +54,12 @@
 .palista-entry-row .record-name{font-size:16px;font-weight:700}
 .palista-entry-row .record-meta{margin:3px 0 5px}
 .palista-entry-row .record-amount{font-size:17px;white-space:nowrap}
+
+
+/* Customer-level PALISTA payment allocation */
+.palista-customer-pay{width:100%;margin:0 0 8px;min-height:48px}
+.allocation-preview{margin:14px 0;padding:13px;background:#f7f4fb;border:1px solid #e3d9f1;border-radius:12px}
+.allocation-preview>strong{display:block;margin-bottom:8px}
+.allocation-preview-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px dashed #ddd4e9;font-size:14px}
+.allocation-preview-row span{min-width:0}
+.allocation-preview-row strong{white-space:nowrap}
