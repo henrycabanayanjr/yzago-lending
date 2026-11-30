@@ -212,3 +212,11 @@ html[data-font-size="extra"] body{zoom:1.08}
  .account-card-facts{gap:11px}
  .profile-account-links{grid-template-columns:1fr}
 }
+
+.license-gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:auto;padding:20px;background:linear-gradient(145deg,#21153e,#50318f 65%,#7955c8)}
+.license-gate[hidden]{display:none}.license-card{width:min(100%,520px);max-height:calc(100dvh - 40px);overflow:auto;background:#fff;border-radius:24px;padding:26px;box-shadow:0 24px 90px #120a2b66}
+.license-mark{width:58px;height:58px;border-radius:18px;background:#eee7fa;color:#563695;display:grid;place-items:center;font-size:32px;font-weight:950;margin-bottom:18px}
+.license-card h1{font-size:32px;margin-bottom:12px}.license-intro{font-size:17px;line-height:1.5;color:var(--muted);margin:0 0 18px}
+.license-submit{width:100%;min-height:54px}.license-message{min-height:24px;font-size:16px;font-weight:800;color:var(--purple);line-height:1.4}
+.license-message.error{color:#b93838}.license-footnote{font-size:14px;line-height:1.45;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+.license-card .field{margin:12px 0}.license-card .field input{font-size:18px}
