@@ -200,7 +200,7 @@ async function paymentDialog(sourceId,type,draft={}){
   return Math.min(balance,scheduleStatus.rows.filter(x=>x.date<=cutoff).reduce((sum,x)=>sum+x.outstandingCents,0));
  };
  const initialExpected=expectedThrough(type==="loan"?recommendedDate:today());
- const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div><div class='last-payment-summary'><strong>"+esc(lastPaymentSummary)+"</strong>"+(type==="loan"?"<div>"+esc(coverageSummary)+"</div><div class='recommended-payment-date'><span>"+esc(recommendedLabel)+"</span><button type='button' class='text-button' id='use-recommended-date'>Use recommended date</button></div>":"")+"</div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",draft.amount??(initialExpected>0?(initialExpected/100).toFixed(2):""),"min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+(type==="loan"?field("Collection coverage through","coverage-date","date",draft.coverageDate||recommendedDate):"")+field("Actual payment date","paydate","date",draft.date||today())+"<div class='record-meta' id='payment-due-hint'></div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'></div>":"")+field("Note (optional)","paynote","text",draft.note||"")+"<div class='notice'>Partial and advance payments are allowed. The preview shows exactly which unpaid collection dates this payment will cover, oldest first. A preview does not change the account until you confirm and save.</div>";
+ const html="<div class='module-summary'><span>Remaining balance</span><strong>"+peso(balance)+"</strong></div><div class='last-payment-summary'><strong>"+esc(lastPaymentSummary)+"</strong>"+(type==="loan"?"<div>"+esc(coverageSummary)+"</div><div class='recommended-payment-date'><span>"+esc(recommendedLabel)+"</span><button type='button' class='text-button' id='use-recommended-date'>Use recommended date</button></div>":"")+"</div>"+field(type==="loan"?"Expected to receive by selected date (₱)":"Expected PALISTA payment (₱)","payamount","number",draft.amount??(initialExpected>0?(initialExpected/100).toFixed(2):""),"min='0.01' step='0.01' max='"+(balance/100).toFixed(2)+"'")+(type==="loan"?field("Collection coverage through","coverage-date","date",draft.coverageDate||recommendedDate):"")+field("Actual payment date","paydate","date",draft.date||today())+"<div class='record-meta' id='payment-due-hint'></div>"+(type==="loan"?"<div class='allocation-preview' id='payment-allocation'></div>":"")+field("Note (optional)","paynote","text",draft.note||"")+"<div class='notice'>Partial and advance payments are allowed. The preview shows exactly which unpaid collection dates this payment will cover, oldest first. A preview does not change the account until you confirm and save.</div><div id='payment-error' class='notice' role='alert' hidden></div>";
  dialog(type==="loan"?"Record PAUTANG payment":"Record PALISTA payment",html,'<button type="button" class="button secondary" onclick="closeDialog()">Cancel</button><button type="button" class="button primary" id="save-payment">Review payment</button>');
  const amountInput=$("payamount"),dateInput=$("paydate"),coverageInput=type==="loan"?$("coverage-date"):null;
  if(type==="loan"){
@@ -221,7 +221,6 @@ async function paymentDialog(sourceId,type,draft={}){
  };
  amountInput.addEventListener("input",updatePreview);
  dateInput.addEventListener("change",updatePreview);coverageInput?.addEventListener("change",()=>{const due=expectedThrough(coverageInput.value);amountInput.value=due>0?(due/100).toFixed(2):"";updatePreview();});
- updatePreview();
  $("save-payment").onclick=async()=>{
   const btn=$("save-payment");btn.disabled=true;
   try{
@@ -236,8 +235,9 @@ async function paymentDialog(sourceId,type,draft={}){
    dialog("Review payment","<div class='notice' style='white-space:pre-wrap;line-height:1.6'>"+esc(review.replace(/\n\nSave this payment\?$/,""))+"</div>",'<button type="button" class="button secondary" id="cancel-payment-review">Back</button><button type="button" class="button primary" id="confirm-save-payment">Confirm &amp; Save</button>');
    $("cancel-payment-review").onclick=()=>paymentDialog(sourceId,type,{amount:(amount/100).toFixed(2),date,note,coverageDate:coverageInput?.value||date});
    $("confirm-save-payment").onclick=async()=>{const confirmBtn=$("confirm-save-payment");confirmBtn.disabled=true;try{const saved=await recordPaymentAtomic(sourceId,type,amount,date,note);closeDialog();await render();await showPaymentReceipt(saved,rec,customer,balance,after,allocations);toast("Payment saved. Receipt is ready.");}catch(e){toast(e.message||"Payment could not be saved.");confirmBtn.disabled=false;}};
-  }catch(e){toast(e.message||"Payment could not be saved.");btn.disabled=false;}
+  }catch(e){const error=$("payment-error");if(error){error.textContent=e.message||"Payment could not be reviewed.";error.hidden=false;}btn.disabled=false;}
  };
+ try{updatePreview();}catch(e){const error=$("payment-error");if(error){error.textContent="Payment preview could not load: "+(e.message||"Unknown error");error.hidden=false;}console.error("TALAAN payment preview error",e);}
 }
 
 async function showPaymentReceipt(payment,account,customer,previousBalance,newBalance,allocations=[]){
