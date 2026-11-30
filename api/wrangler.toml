@@ -14,4 +14,4 @@ database_id = "472fa2fb-7729-497f-9acc-54d952b25c9c"
 migrations_dir = "migrations"
 
 [vars]
-CORS_ORIGINS = "https://henrycabanayanjr.github.io"
+CORS_ORIGINS = "https://henrycabanayanjr.github.io,https://talaan.yzago.com"
