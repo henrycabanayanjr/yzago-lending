@@ -3,35 +3,41 @@
 Single-owner, Android-first, offline-first lending records PWA.
 
 ## Architecture
-- Static HTML/CSS/JavaScript.
-- IndexedDB for all customer, PAUTANG, PALISTA, and payment records.
-- Service Worker for offline application shell.
-- No backend API, no D1, no cloud database, and no multi-tenant SaaS.
-- Currency stored as integer centavos.
+- Static HTML/CSS/JavaScript hosted on GitHub Pages.
+- IndexedDB for customer, PAUTANG, PALISTA, payment, settings, reminder and audit records.
+- Service Worker for app-shell caching and offline use after the first successful load.
+- No backend API, D1, cloud database, customer login, or multi-tenant SaaS.
+- Currency is stored as integer centavos.
 
-## Current foundation
+## Implemented
 - Large-text mobile-first dashboard with PAUTANG, PALISTA, customer counts, expected-today and overdue summaries.
 - One customer master record can have many PAUTANG loans and PALISTA goods/cash entries.
-- Per-entry payment recording and running outstanding balance.
-- Customer ledger and consolidated SMS reminder with Copy and Open SMS actions.
-- Export/restore JSON backup.
-- Installable PWA shell and offline caching.
+- Customer ledger and consolidated SMS reminder with Copy and Open SMS actions. SMS is never sent silently.
+- Owner PIN gate with hashed PIN verifier, manual lock button, and five-minute inactivity lock.
+- Encrypted backup export using PBKDF2-SHA-256 key derivation and AES-256-GCM authenticated encryption.
+- Encrypted backup restore validates the encrypted envelope and record structure, then merges records in one IndexedDB read/write transaction.
+- Payment recording validates the current balance and writes the payment, account completion state, and audit entry in one IndexedDB transaction.
+- Completed loan and PALISTA records retain completion timestamps for the existing completed-record view.
+- Installable PWA manifest with YZAGO icon and versioned offline app-shell cache.
+
+## Security limitations — read before using real records
+- The owner PIN is an app-level access barrier only. It does not encrypt IndexedDB records at rest and is not a substitute for Android device security.
+- A technically capable person with access to the device/browser developer tools may bypass the UI gate or inspect local browser storage.
+- Encrypted backup files are protected by a separate password. Use at least 10 characters, store the password separately, and do not lose it; it cannot be recovered.
+- Keep Android screen lock enabled. Never use a shared or publicly accessible device.
+- Local browser storage may be erased by clearing site data, uninstalling, device reset, or device loss. Keep encrypted backups in a separate safe location.
+
+## Still to complete and verify before production financial use
+1. Payment correction/reversal workflow with a complete audit trail and owner confirmation.
+2. Full archive, restore, and protected permanent deletion for erroneous/duplicate records.
+3. PALISTA customer-level settlement policy (oldest-first or owner-selected entry) and clear handling of multiple expected payment dates.
+4. PAUTANG installment schedule, daily/weekly collection breakdown, and transparent principal/charges/interest disclosures.
+5. Philippine legal and regulatory review of lending terms, disclosures, privacy handling, and record retention.
+6. Automated tests for money arithmetic, dates, payment allocation, backup integrity, and data migration.
+7. Real Android testing: offline cold start, app update/cache refresh, storage persistence, SMS compatibility, font scaling, and restore on a replacement device.
+8. Recovery procedure for forgotten PIN. A forgotten PIN must not silently erase records.
+
+**Do not enter real borrower data until the remaining work and device-level security review are complete.** This deployment is currently a preview for usability testing.
 
 ## Install / test
-Serve through HTTPS or localhost. For local testing: `python -m http.server 8080`. Open `http://localhost:8080`. Deploy static files to an HTTPS host for Android Chrome installation, then choose Install app / Add to Home screen.
-
-## Important: not production-ready yet
-Do not enter real financial records until these remaining safeguards are implemented and tested:
-1. Owner PIN/password gate, secure session lock and protection against unauthorized device access.
-2. Encrypted backups and tested restore workflow. Current JSON export is plaintext and contains personal/financial data.
-3. Atomic payment allocation, correction/reversal workflow, immutable audit and full archive/restore.
-4. PALISTA settlement allocation policy (oldest-first or owner-selected entry) and expected-date behavior when many entries belong to one running customer balance.
-5. PAUTANG installment schedule, daily due breakdown, charges/interest disclosure fields and Philippine regulatory review.
-6. Date handling and money-calculation tests; backup integrity checks.
-7. Android device testing: offline cold-start, storage eviction, SMS intent compatibility, font scaling and data recovery.
-
-## Operational limitations
-- SMS composer is opened for the owner to review and send. The app does not silently send SMS.
-- No reliable background notification scheduler is included. Due/overdue accounts are calculated when the app is opened.
-- Data is local to the Android browser/app storage. Clearing browser data, uninstalling, device reset or device loss can erase it. Back up to a separate safe location regularly.
-- PWA static hosting is needed for installation/update, but the app does not need internet for day-to-day record entry after first load.
+Open the GitHub Pages URL over HTTPS in Android Chrome and choose Install app / Add to Home screen. For local testing, serve the repository over localhost; service workers require HTTPS or localhost.
