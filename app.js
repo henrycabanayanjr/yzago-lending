@@ -75,7 +75,7 @@ function nav(page){document.querySelectorAll(".page").forEach(x=>x.classList.tog
 document.querySelectorAll("[data-page]").forEach(x=>x.onclick=()=>nav(x.dataset.page));
 document.querySelectorAll("[data-go]").forEach(x=>x.onclick=()=>nav(x.dataset.go));
 $("collection-filter")?.addEventListener("change",()=>render());
-function dialog(title,html,actions){$("dialog-title").textContent=title;$("dialog-content").innerHTML=html;$("dialog-actions").innerHTML=actions;$("app-dialog").showModal();}
+function dialog(title,html,actions){$("dialog-title").textContent=title;$("dialog-content").innerHTML=html;$("dialog-actions").innerHTML=actions;const modal=$("app-dialog");if(!modal.open)modal.showModal();}
 function closeDialog(){$("app-dialog").close();}
 window.closeDialog=closeDialog;
 function field(label,id,type="text",value="",attrs=""){return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value)}" ${attrs}></div>`;}
