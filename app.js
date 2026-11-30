@@ -15,7 +15,7 @@ function showLicenseGate(message=""){
 }
 function applyStoreIdentity(payload){
  const store=String(payload?.storeName||"TALAAN").trim()||"TALAAN";
- const brand=$("storeBrand");if(brand)brand.innerHTML=esc(store)+' <span>SARI-SARI STORE</span>';
+ const brand=$("storeBrand");if(brand)brand.textContent=store;
 }
 async function validateStoredTalaanLicense(){
  const device=localStorage.getItem(LICENSE_DEVICE_KEY),token=JSON.parse(localStorage.getItem(LICENSE_STORAGE_KEY)||"null"),pub=JSON.parse(localStorage.getItem(LICENSE_PUBLIC_KEY_STORAGE)||"null");
