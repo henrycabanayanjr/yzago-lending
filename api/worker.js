@@ -24,6 +24,12 @@ async function handle(req,env){
  if(method==="OPTIONS")return new Response(null,{status:204,headers});
  if(path==="/api/health"&&method==="GET")return json({success:true,service:"TALAAN licensing API",database:"available"},200,headers);
  try{
+  if(path==="/api/v1/license/public-key"&&method==="GET"){
+   if(!env.LICENSE_SIGNING_PRIVATE_JWK)return json({success:false,message:"License signing is not configured"},503,headers);
+   const privateJwk=JSON.parse(env.LICENSE_SIGNING_PRIVATE_JWK);
+   const publicJwk={kty:"EC",crv:"P-256",x:privateJwk.x,y:privateJwk.y,ext:true,key_ops:["verify"]};
+   return json({success:true,publicKey:publicJwk},200,headers);
+  }
   if(path==="/api/v1/license/activate"&&method==="POST"){
    const body=await req.json();
    const owner=String(body.ownerName||"").trim().slice(0,120),store=String(body.storeName||"").trim().slice(0,120),mobile=String(body.mobile||"").replace(/[^0-9+]/g,"").slice(0,20),device=String(body.deviceId||"").trim().slice(0,100),code=String(body.voucherCode||"").trim().toUpperCase();
